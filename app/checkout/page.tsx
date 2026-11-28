@@ -172,15 +172,11 @@ export default function CheckoutPage() {
           tokenAuth,
           identifier: mobile,
           exposeMethods: true,
-          captchaRenderId: "msg91-captcha",
           success: () => undefined,
           failure: (error: unknown) => setMessage(typeof error === "string" ? error : "OTP verification failed. Please try again."),
         });
         setMsg91Initialized(true);
         await new Promise<void>((resolve) => window.setTimeout(resolve, 400));
-      }
-      if (typeof window.isCaptchaVerified === "function" && !window.isCaptchaVerified()) {
-        throw new Error("MSG91 requires its CAPTCHA security check. Disable CAPTCHA in the MSG91 widget settings to use automatic OTP sending.");
       }
       if (!window.sendOtp) throw new Error("MSG91 send OTP method is unavailable.");
       window.sendOtp(mobile, () => {
@@ -310,25 +306,25 @@ export default function CheckoutPage() {
   const canCheckout = Boolean(phoneVerified && verifiedPhone === customer.phone && phoneVerificationProof && quote?.serviceable && quote.pincode === pincode && quote.paymentMethod === (method === "COD" ? "COD" : "Prepaid") && (method !== "COD" || quote.codAvailable));
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-950 via-blue-950 to-black pt-32 text-white">
-      <div className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+    <main className="min-h-screen bg-gradient-to-b from-slate-950 via-blue-950 to-black pt-24 text-white">
+      <div className="mx-auto max-w-3xl px-3 pb-10 sm:px-6 sm:pb-16">
         <h1 className="text-4xl font-black sm:text-5xl">Checkout</h1>
         <p className="mt-3 text-slate-300">Enter your delivery details to continue.</p>
-        <form onSubmit={handleCheckout} className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5 sm:p-8">
+        <form onSubmit={handleCheckout} className="mt-6 rounded-3xl border border-white/10 bg-white/5 p-3 sm:mt-8 sm:p-8">
           <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-            <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl" aria-hidden="true">👤</span>
+            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5 sm:py-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden="true">👤</span>
               <div>
                 <h2 className="font-bold">Contact details</h2>
                 <p className="text-xs text-slate-400">Your order updates will be sent here</p>
               </div>
             </div>
-            <div className="space-y-4 p-5">
+            <div className="space-y-3 p-4 sm:space-y-4 sm:p-5">
               <label className="block text-sm font-medium text-slate-300">Full name
-                <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/80 p-4 text-white outline-none transition focus:border-yellow-400" />
+                <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
               </label>
               <label className="block text-sm font-medium text-slate-300">Mobile number
-                <input required type="tel" autoComplete="tel" pattern="[0-9+ -]{10,15}" value={customer.phone} readOnly={phoneVerified} onChange={(e) => update("phone", e.target.value)} placeholder="Enter 10-digit mobile number" aria-label="Mobile number" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/80 p-4 text-white outline-none transition focus:border-yellow-400 read-only:opacity-70" />
+                <input required type="tel" autoComplete="tel" pattern="[0-9+ -]{10,15}" value={customer.phone} readOnly={phoneVerified} onChange={(e) => update("phone", e.target.value)} placeholder="Enter 10-digit mobile number" aria-label="Mobile number" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 read-only:opacity-70 sm:mt-2 sm:p-4" />
               </label>
               <div className="mt-3">
                 {phoneVerified && verifiedPhone === customer.phone ? (
@@ -351,7 +347,7 @@ export default function CheckoutPage() {
               </div>
               {phoneVerified && verifiedPhone === customer.phone && (
                               <label className="block text-sm font-medium text-slate-300">Email address
-                                <input required type="email" autoComplete="email" value={customer.email} onChange={(e) => update("email", e.target.value)} placeholder="Enter email address" aria-label="Email address" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/80 p-4 text-white outline-none transition focus:border-yellow-400" />
+                                <input required type="email" autoComplete="email" value={customer.email} onChange={(e) => update("email", e.target.value)} placeholder="Enter email address" aria-label="Email address" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
                               </label>
               )}
             </div>
@@ -367,16 +363,16 @@ export default function CheckoutPage() {
               </div>
               <div className="space-y-4 p-5">
                 <label className="block text-sm font-medium text-slate-300">House / flat, street, area and landmark
-                  <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/80 p-4 text-white outline-none transition focus:border-yellow-400" />
+                  <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
                 </label>
                 <label className="block text-sm font-medium text-slate-300">PIN code
-                  <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/80 p-4 text-white outline-none transition focus:border-yellow-400" />
+                  <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
                   {pincodeLoading && <span className="mt-2 block text-xs text-slate-300">Finding city and state...</span>}
                   {!pincodeLoading && pincodeStatus && <span role="status" className={`mt-2 block text-xs ${pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}`}>{pincodeStatus}</span>}
                 </label>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block text-sm font-medium text-slate-300">City
-                    <input required readOnly autoComplete="address-level2" value={customer.city} placeholder="Auto-filled from PIN code" aria-label="City" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/50 p-4 text-white/80 outline-none" />
+                    <input required readOnly autoComplete="address-level2" value={customer.city} placeholder="Auto-filled from PIN code" aria-label="City" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/50 px-3 py-3 text-white/80 outline-none sm:mt-2 sm:p-4" />
                   </label>
                   <label className="block text-sm font-medium text-slate-300">State
                     <input required readOnly autoComplete="address-level1" value={customer.state} placeholder="Auto-filled from PIN code" aria-label="State" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/50 p-4 text-white/80 outline-none" />

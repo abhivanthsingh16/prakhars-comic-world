@@ -12,8 +12,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const requestId = body?.requestId;
     const otp = String(body?.otp || "").trim();
-    const phone = String(body?.phone || "").replace(/\\D/g, "");
-    if (typeof requestId !== "string" || requestId.length < 8 || !/^\\d{4}$/.test(otp) || !/^91\\d{10}$/.test(phone)) {
+    const phone = String(body?.phone || "").replace(/\D/g, "");
+    if (typeof requestId !== "string" || requestId.length < 8 || !/^\d{4}$/.test(otp) || !/^91\d{10}$/.test(phone)) {
       return NextResponse.json({ error: "Invalid OTP verification details. Please request a new code." }, { status: 400 });
     }
 
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
       cache: "no-store",
     });
     const tokenResult = await tokenResponse.json().catch(() => ({}));
-    const verifiedPhone = String(tokenResult?.message || "").replace(/\\D/g, "");
+    const verifiedPhone = String(tokenResult?.message || "").replace(/\D/g, "");
     if (!tokenResponse.ok || String(tokenResult?.type || "").toLowerCase() !== "success" || verifiedPhone !== phone) {
       return NextResponse.json({ error: tokenResult?.message || "MSG91 could not validate the verified mobile number." }, { status: 401 });
     }

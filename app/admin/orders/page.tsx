@@ -1,0 +1,136 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+type Order = Record<string, string | number | boolean | null | undefined>;
+const field = (o: Order, name: string) => String(o[name] ?? "");
+const money = (v: unknown) => `₹${Number(v || 0).toFixed(2)}`;
+
+export default function AdminOrdersPage() {
+  const [password, setPassword] = useState("");
+  const [signedIn, setSignedIn] = useState(false);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [message, setMessage] = useState("");
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/admin/orders", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load orders.");
+      setOrders(data.orders || []);
+      setSignedIn(true);
+      setMessage("");
+    } catch (error) {
+      setSignedIn(false);
+      setMessage(error instanceof Error ? error.message : "Could not load orders.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void loadOrders(); }, [loadOrders]);
+
+  const login = async (event: React.FormEvent) => {
+    event.preventDefault(); setBusy("login"); setMessage("");
+    try {
+      const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Sign-in failed.");
+      setPassword(""); await loadOrders();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Sign-in failed."); }
+    finally { setBusy(""); }
+  };
+
+  const perform = async (order: Order, action: "book" | "pickup" | "cancel") => {
+    const id = field(order, "Order ID");
+    if (action === "cancel" && !window.confirm("Request cancellation of this Shiprocket shipment? This does not refund the customer.")) return;
+    if (action === "pickup" && !window.confirm("Schedule courier pickup now? Only continue if the parcel is packed and labelled.")) return;
+    setBusy(id + action); setMessage("");
+    try {
+      const parts = field(order, "Shipping Address").split(",").map(s => s.trim()).filter(Boolean);
+      const pincode = field(order, "Delivery PIN") || parts[parts.length - 1] || "";
+      const state = parts.length >= 3 ? parts[parts.length - 2] : "";
+      const city = parts.length >= 4 ? parts[parts.length - 3] : "";
+      const street = parts.length >= 4 ? parts.slice(0, -3).join(", ") : field(order, "Shipping Address");
+      const payload: Record<string, unknown> = { action, orderId: id, shipmentId: Number(field(order, "Shiprocket Shipment ID")), awb: field(order, "AWB") };
+      if (action === "book") Object.assign(payload, {
+        name: field(order, "Customer Name"), email: field(order, "Email"), phone: field(order, "Phone"),
+        address: street, city, state, pincode, quantity: Number(field(order, "Quantity")), paymentMethod: field(order, "Payment Method"),
+      });
+      const response = await fetch("/api/admin/shiprocket", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Shiprocket action failed.");
+      if (action === "book" && data.labelUrl) window.open(data.labelUrl, "_blank", "noopener,noreferrer");
+      setMessage(action === "book" ? (data.warning || "Shipment booked. Pickup has NOT been scheduled.") : action === "pickup" ? "Pickup request sent to Shiprocket." : "Cancellation request sent. Check Shiprocket for final confirmation.");
+      await loadOrders();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Shiprocket action failed."); }
+    finally { setBusy(""); }
+  };
+
+  const signOut = async () => { await fetch("/api/admin/logout", { method: "POST" }); setSignedIn(false); setOrders([]); };
+
+  if (!signedIn) return (
+    <main className="min-h-screen bg-slate-950 px-4 pt-28 text-white">
+      <form onSubmit={login} className="mx-auto max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6">
+        <h1 className="text-2xl font-bold">Lin and Leo · Admin</h1>
+        <p className="mt-2 text-sm text-slate-400">Sign in to manage orders and Shiprocket shipments.</p>
+        <input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Admin password" className="mt-5 w-full rounded-lg border border-slate-600 bg-slate-800 p-3 text-white" required />
+        <button disabled={busy === "login"} className="mt-3 w-full rounded-lg bg-blue-600 p-3 font-bold disabled:opacity-50">{busy === "login" ? "Signing in…" : "Sign in"}</button>
+        {message && <p className="mt-3 text-sm text-rose-300">{message}</p>}
+      </form>
+    </main>
+  );
+
+  const newOrders = orders.filter(o => field(o, "Order Status") === "New").length;
+  const booked = orders.filter(o => field(o, "Shiprocket Shipment ID")).length;
+  const pending = orders.filter(o => !field(o, "Shiprocket Shipment ID") && field(o, "Order Status") !== "Cancelled").length;
+
+  return (
+    <main className="min-h-screen bg-slate-950 px-3 pb-12 pt-24 text-white sm:px-6">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h1 className="text-3xl font-extrabold">Order management</h1><p className="mt-1 text-sm text-slate-400">Manage packing, shipment booking and courier pickup.</p></div>
+          <div className="flex gap-2"><button onClick={loadOrders} className="rounded-lg border border-slate-600 px-3 py-2 text-sm">Refresh</button><button onClick={signOut} className="rounded-lg border border-slate-600 px-3 py-2 text-sm">Sign out</button></div>
+        </div>
+        <div className="mt-5 grid grid-cols-3 gap-2">
+          <div className="rounded-xl bg-slate-900 p-3"><p className="text-xs text-slate-400">Total orders</p><p className="mt-1 text-2xl font-bold">{orders.length}</p></div>
+          <div className="rounded-xl bg-slate-900 p-3"><p className="text-xs text-slate-400">New orders</p><p className="mt-1 text-2xl font-bold">{newOrders}</p></div>
+          <div className="rounded-xl bg-slate-900 p-3"><p className="text-xs text-slate-400">Shipment booked</p><p className="mt-1 text-2xl font-bold">{booked}</p></div>
+        </div>
+        {message && <p role="status" className="mt-4 rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-amber-200">{message}</p>}
+        <div className="mt-5 space-y-3">
+          {loading && <p className="text-slate-400">Loading orders…</p>}
+          {!loading && orders.length === 0 && <p className="rounded-xl bg-slate-900 p-5 text-slate-400">No orders found.</p>}
+          {orders.map((order, index) => {
+            const id = field(order, "Order ID");
+            const shipmentId = field(order, "Shiprocket Shipment ID");
+            const awb = field(order, "AWB");
+            const status = field(order, "Order Status") || "New";
+            const isBusy = busy.startsWith(id);
+            return <article key={id || index} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><p className="font-bold">{field(order, "Customer Name") || "Customer"} <span className="ml-1 text-xs font-normal text-slate-400">{id}</span></p><p className="mt-1 text-xs text-slate-400">{field(order, "Created At")} · {field(order, "Phone")}</p><p className="mt-2 text-sm">{field(order, "Shipping Address")}</p></div>
+                <div className="text-right"><p className="text-lg font-bold">{money(order["Total (INR)"])}</p><p className="text-xs text-slate-400">{field(order, "Payment Method")} · {field(order, "Payment Status")}</p></div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                <span className="rounded-full bg-blue-950 px-3 py-1 text-blue-200">{status}</span>
+                {field(order, "Shipment Status") && <span className="rounded-full bg-slate-800 px-3 py-1 text-slate-200">{field(order, "Shipment Status")}</span>}
+                {awb && <span className="rounded-full bg-slate-800 px-3 py-1">AWB: {awb}</span>}
+                {field(order, "Courier") && <span className="rounded-full bg-slate-800 px-3 py-1">{field(order, "Courier")}</span>}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {!shipmentId && status !== "Cancelled" && <button disabled={isBusy} onClick={() => perform(order, "book")} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"book" ? "Booking…" : "Book shipment + label"}</button>}
+                {shipmentId && !["Pickup scheduled","Picked up","Delivered","Cancelled"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "pickup")} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"pickup" ? "Scheduling…" : "Schedule pickup"}</button>}
+                {awb && !["Picked up","Delivered","Cancelled"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "cancel")} className="rounded-lg border border-rose-700 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-50">{busy === id+"cancel" ? "Cancelling…" : "Cancel shipment"}</button>}
+                {field(order, "Shipping Label URL") && <a href={field(order, "Shipping Label URL")} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-xs">Open label</a>}
+                {field(order, "Tracking URL") && <a href={field(order, "Tracking URL")} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-xs">Track shipment</a>}
+              </div>
+              <p className="mt-3 text-[11px] text-slate-500">Booking a shipment does not request pickup. Schedule pickup only after the parcel is packed and labelled.</p>
+            </article>;
+          })}
+        </div>
+      </div>
+    </main>
+  );
+}

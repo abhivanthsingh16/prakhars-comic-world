@@ -22,6 +22,7 @@ type ShippingQuote = {
 export default function CheckoutPage() {
   const [quantity, setQuantity] = useState(1);
   const [customer, setCustomer] = useState<Customer>({ name: "", email: "", phone: "", address: "", city: "", state: "" });
+  const [savedAddressLoaded, setSavedAddressLoaded] = useState(false);
   const [pincode, setPincode] = useState("");
   const [pincodeStatus, setPincodeStatus] = useState("");
   const [pincodeLoading, setPincodeLoading] = useState(false);
@@ -41,6 +42,20 @@ export default function CheckoutPage() {
   const [autoOtpAttemptedPhone, setAutoOtpAttemptedPhone] = useState("");
   const subtotal = 299 * quantity;
   const fullAddress = [customer.address, customer.city, customer.state, pincode].filter(Boolean).join(", ");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("linleo-checkout-address-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") {
+          setCustomer((current) => ({ ...current, name: String(parsed.name || ""), email: String(parsed.email || ""), phone: String(parsed.phone || ""), address: String(parsed.address || ""), city: String(parsed.city || ""), state: String(parsed.state || "") }));
+          if (/^\\d{6}$/.test(String(parsed.pincode || ""))) setPincode(String(parsed.pincode));
+        }
+      }
+    } catch { /* Ignore unavailable or invalid saved checkout data. */ }
+    setSavedAddressLoaded(true);
+  }, []);
 
   useEffect(() => {
     const requestedQuantity = Number(new URLSearchParams(window.location.search).get("quantity") || "1");
@@ -204,6 +219,9 @@ export default function CheckoutPage() {
       setMessage("Please check shipping serviceability again for your PIN code and selected payment method.");
       return;
     }
+    try {
+      localStorage.setItem("linleo-checkout-address-v1", JSON.stringify({ name: customer.name, email: customer.email, phone: customer.phone, address: customer.address, city: customer.city, state: customer.state, pincode }));
+    } catch { /* Checkout can continue if browser storage is unavailable. */ }
     setLoading(true);
     try {
       if (method === "COD") {
@@ -255,6 +273,20 @@ export default function CheckoutPage() {
 
   const shippingCharge = quote?.serviceable && quote.cheapest ? quote.cheapest.rate : 0;
   const canCheckout = Boolean(phoneVerified && verifiedPhone === customer.phone && phoneVerificationProof && quote?.serviceable && quote.pincode === pincode && quote.paymentMethod === (method === "COD" ? "COD" : "Prepaid") && (method !== "COD" || quote.codAvailable));
+  const checkoutBlockReason = !phoneVerified || verifiedPhone !== customer.phone || !phoneVerificationProof
+    ? "Verify your mobile number first"
+    : !/^\\d{6}$/.test(pincode)
+      ? "Enter your 6-digit PIN code"
+      : quoteLoading
+        ? "Calculating delivery charge…"
+        : !quote || quote.pincode !== pincode || quote.paymentMethod !== (method === "COD" ? "COD" : "Prepaid")
+          ? "Waiting for delivery quote…"
+          : !quote.serviceable
+            ? "Delivery is unavailable for this PIN code"
+            : method === "COD" && !quote.codAvailable
+              ? "COD is unavailable for this PIN code"
+              : "";
+
 
   return (
     <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-50 pt-24 text-slate-900">
@@ -373,7 +405,7 @@ export default function CheckoutPage() {
               <div className="mt-3 flex justify-between border-t border-slate-200 pt-2 text-lg font-bold"><span>Total to pay</span><span>₹{(subtotal + (canCheckout ? shippingCharge : 0)).toFixed(2)}</span></div>
             </div>
             <button type="submit" disabled={loading || !canCheckout} className="hidden mt-4 w-full rounded-full bg-blue-600 py-3 text-base font-bold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:block">
-              {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : "Enter PIN code to calculate shipping"}
+              {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : checkoutBlockReason}
             </button>
   
 
@@ -389,7 +421,7 @@ export default function CheckoutPage() {
               <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
                 <div className="min-w-0 flex-1"><div className="grid grid-cols-3 gap-2 text-[10px] leading-tight text-slate-500"><span>Book</span><span>Shipping</span><span>Total</span><strong className="text-xs text-slate-800">₹{subtotal.toFixed(2)}</strong><strong className="text-xs text-slate-800">{quote?.serviceable && quote.pincode === pincode ? `₹${shippingCharge.toFixed(2)}` : quoteLoading ? "…" : "—"}</strong><strong className="text-sm text-slate-900">₹{(subtotal + (quote?.serviceable && quote.pincode === pincode ? shippingCharge : 0)).toFixed(2)}</strong></div></div>
                 <button type="submit" form="checkout-form" disabled={loading || !canCheckout} className="min-h-12 flex-1 rounded-full bg-blue-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
-                  {loading ? "Processing..." : canCheckout ? (method === "COD" ? "Place COD order" : "Pay securely") : quoteLoading ? "Checking delivery..." : "Check PIN / shipping"}
+                  {loading ? "Processing..." : canCheckout ? (method === "COD" ? "Place COD order" : "Pay securely") : checkoutBlockReason}
                 </button>
               </div>
             </div>

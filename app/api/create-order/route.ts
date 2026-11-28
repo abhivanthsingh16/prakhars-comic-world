@@ -15,7 +15,8 @@ export async function POST(request: NextRequest) {
     const pincode = String(body?.pincode || "");
     const shippingCharge = Number(body?.shippingCharge);
     const { name, email, phone, address } = body || {};
-    const normalizedPhone = typeof phone === "string" ? phone.replace(/\D/g, "") : "";
+    const phoneDigits = typeof phone === "string" ? phone.replace(/\D/g, "") : "";
+    const normalizedPhone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
     const phoneVerified = isPhoneVerificationProofValid(normalizedPhone, body?.phoneVerificationProof);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10 ||
         ![name, email, phone, address].every((v) => typeof v === "string" && v.trim()) ||

@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from "next/server";
+import { isAdminRequest } from "@/lib/admin-auth";
+import { assignShiprocketAwb, cancelShiprocketShipment, createShiprocketOrder, generateShiprocketLabel, requestShiprocketPickup } from "@/lib/shiprocket";
+
+export const runtime = "nodejs";
+async function updateSheet(values: Record<string, unknown>) {
+  const url = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
+  const secret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET;
+  if (!url || !secret) throw new Error("Order register is not configured.");
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "shipping_update", ...values, secret }), cache: "no-store" });
+  const data = await response.json();
+  if (!response.ok || !data.ok) throw new Error(data.error || "Could not update the order register.");
+}
+export async function POST(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  try {
+    const body = await request.json();
+    const action = String(body.action || "");
+    if (action === "book") {
+      const required = ["orderId", "name", "email", "phone", "address", "city", "state", "pincode"];
+      if (required.some(k => typeof body[k] !== "string" || !body[k].trim()) ||
+          !Number.isInteger(Number(body.quantity)) || Number(body.quantity) < 1 || Number(body.quantity) > 10) {
+        return NextResponse.json({ error: "The order is missing required delivery details." }, { status: 400 });
+      }
+      const order = await createShiprocketOrder({
+        orderId: String(body.orderId), name: String(body.name), email: String(body.email), phone: String(body.phone),
+        address: String(body.address), city: String(body.city), state: String(body.state), pincode: String(body.pincode),
+        quantity: Number(body.quantity), subtotal: 299 * Number(body.quantity),
+        paymentMethod: String(body.paymentMethod).toLowerCase() === "cod" ? "COD" : "Razorpay",
+      });
+      const shipmentId = Number(order?.shipment_id || order?.shipment?.shipment_id);
+      const shiprocketOrderId = Number(order?.order_id || order?.order?.order_id);
+      if (!shipmentId) throw new Error(order?.message || "Shiprocket created no shipment ID. Check the Shiprocket response in your account.");
+      const awbResult = await assignShiprocketAwb(shipmentId);
+      const awb = String(awbResult?.response?.data?.awb_code || awbResult?.awb_code || "");
+      const courier = String(awbResult?.response?.data?.courier_name || awbResult?.courier_name || "");
+      if (!awb) {
+        await updateSheet({ orderId: body.orderId, shiprocketOrderId, shipmentId, shipmentStatus: "Shipment created; AWB pending", orderStatus: "Shipment booked" });
+        return NextResponse.json({ ok: true, shipmentId, shiprocketOrderId, warning: "Shipment created, but AWB assignment needs attention. Pickup has not been scheduled." });
+      }
+      const labelResult = await generateShiprocketLabel(shipmentId);
+      const labelUrl = String(labelResult?.label_url || labelResult?.response?.label_url || "");
+      await updateSheet({ orderId: body.orderId, shiprocketOrderId, shipmentId, awb, courier, labelUrl, shipmentStatus: "AWB assigned", orderStatus: "Shipment booked", trackingUrl: `https://www.shiprocket.in/shipment-tracking/${awb}` });
+      return NextResponse.json({ ok: true, shipmentId, shiprocketOrderId, awb, courier, labelUrl, pickupScheduled: false });
+    }
+    if (action === "pickup") {
+      const shipmentId = Number(body.shipmentId);
+      if (!Number.isInteger(shipmentId) || shipmentId <= 0) return NextResponse.json({ error: "Invalid shipment ID." }, { status: 400 });
+      const result = await requestShiprocketPickup(shipmentId);
+      await updateSheet({ orderId: String(body.orderId), shipmentStatus: "Pickup requested", orderStatus: "Pickup scheduled" });
+      return NextResponse.json({ ok: true, result });
+    }
+    if (action === "cancel") {
+      const awb = String(body.awb || "").trim();
+      if (!awb) return NextResponse.json({ error: "AWB is required to cancel a shipment." }, { status: 400 });
+      const result = await cancelShiprocketShipment(awb);
+      await updateSheet({ orderId: String(body.orderId), shipmentStatus: "Cancellation requested", orderStatus: "Cancellation Requested" });
+      return NextResponse.json({ ok: true, result, note: "Shiprocket cancellation can take time to reflect. Verify the final status in Shiprocket." });
+    }
+    return NextResponse.json({ error: "Unknown Shiprocket action." }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Shiprocket operation failed." }, { status: 502 });
+  }
+}

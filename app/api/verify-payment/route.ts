@@ -21,7 +21,19 @@ export async function POST(request: NextRequest) {
     if (a.length !== b.length || !timingSafeEqual(a, b)) {
       return NextResponse.json({ verified: false, error: "Payment signature is invalid." }, { status: 400 });
     }
-    await saveOrder({ action: "paid", orderId, paymentId });
+    await saveOrder({
+      action: "paid", orderId, paymentId,
+      name: typeof body.name === "string" ? body.name : undefined,
+      email: typeof body.email === "string" ? body.email : undefined,
+      phone: typeof body.phone === "string" ? body.phone : undefined,
+      address: typeof body.address === "string" ? body.address : undefined,
+      quantity: Number.isInteger(Number(body.quantity)) ? Number(body.quantity) : undefined,
+      subtotal: Number.isFinite(Number(body.subtotal)) ? Number(body.subtotal) : undefined,
+      shippingCharge: Number.isFinite(Number(body.shippingCharge)) ? Number(body.shippingCharge) : undefined,
+      total: Number.isFinite(Number(body.total)) ? Number(body.total) : undefined,
+      pincode: typeof body.pincode === "string" ? body.pincode : undefined,
+      paymentMethod: "Razorpay", paymentStatus: "Paid", razorpayOrderId: orderId,
+    });
     return NextResponse.json({ verified: true });
   } catch (error) {
     return NextResponse.json({ verified: false, error: error instanceof Error ? error.message : "Unable to verify payment." }, { status: 500 });

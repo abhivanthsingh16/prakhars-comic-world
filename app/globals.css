@@ -185,3 +185,37 @@ html:has(.checkout-page)::-webkit-scrollbar {
     font-size: 9px !important;
   }
 }
+
+/* Final checkout control sizing: compact fields with iOS-safe 16px input text. */
+@media (max-width: 640px) {
+  .checkout-page input {
+    box-sizing: border-box !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 7px 10px !important;
+    line-height: 1.2 !important;
+    border-radius: 9px !important;
+  }
+  .checkout-page textarea {
+    box-sizing: border-box !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    padding: 7px 10px !important;
+    line-height: 1.25 !important;
+    border-radius: 9px !important;
+  }
+  .checkout-page input::placeholder,
+  .checkout-page textarea::placeholder {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    opacity: .7;
+  }
+  .checkout-page input[readonly] {
+    padding-left: 7px !important;
+    padding-right: 7px !important;
+    font-size: 16px !important;
+  }
+  .checkout-page form > section {
+    margin-top: 5px !important;
+  }
+}

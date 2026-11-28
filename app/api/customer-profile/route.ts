@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
         state: String(body.state || "").trim(),
         pincode: String(body.pincode || "").trim(),
       };
-      if (!profile.name || !/^\S+@\S+\\.\S+$/.test(profile.email) || !profile.address || !profile.city || !profile.state || !/^\d{6}$/.test(profile.pincode)) {
+      if (!profile.name || !/^\S+@\S+\.\S+$/.test(profile.email) || !profile.address || !profile.city || !profile.state || !/^\d{6}$/.test(profile.pincode)) {
         return NextResponse.json({ error: "Please complete your delivery details before saving." }, { status: 400 });
       }
       await saveCustomerProfile(profile);

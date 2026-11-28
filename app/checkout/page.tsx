@@ -222,14 +222,14 @@ export default function CheckoutPage() {
       setMessage("Please check shipping serviceability again for your PIN code and selected payment method.");
       return;
     }
-    const profileSave = await fetch("/api/customer-profile", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "save", ...customer, pincode, phoneVerificationProof }),
-    });
-    const profileSaveResult = await profileSave.json();
-    if (!profileSave.ok) { setMessage(profileSaveResult.error || "Could not save your delivery details. Please try again."); return; }
     setLoading(true);
     try {
+      const profileSave = await fetch("/api/customer-profile", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save", ...customer, pincode, phoneVerificationProof }),
+      });
+      const profileSaveResult = await profileSave.json();
+      if (!profileSave.ok) throw new Error(profileSaveResult.error || "Could not save your delivery details. Please try again.");
       if (method === "COD") {
         const response = await fetch("/api/cod-order", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -278,24 +278,12 @@ export default function CheckoutPage() {
   };
 
   const shippingCharge = quote?.serviceable && quote.cheapest ? quote.cheapest.rate : 0;
-  const canCheckout = Boolean(phoneVerified && verifiedPhone === customer.phone && phoneVerificationProof && quote?.serviceable && quote.pincode === pincode && quote.paymentMethod === (method === "COD" ? "COD" : "Prepaid") && (method !== "COD" || quote.codAvailable));
-  const checkoutBlockReason = !phoneVerified || verifiedPhone !== customer.phone || !phoneVerificationProof
-    ? "Verify your mobile number first"
-    : !/^\\d{6}$/.test(pincode)
-      ? "Enter your 6-digit PIN code"
-      : quoteLoading
-        ? "Calculating delivery charge…"
-        : !quote || quote.pincode !== pincode || quote.paymentMethod !== (method === "COD" ? "COD" : "Prepaid")
-          ? "Waiting for delivery quote…"
-          : !quote.serviceable
-            ? "Delivery is unavailable for this PIN code"
-            : method === "COD" && !quote.codAvailable
-              ? "COD is unavailable for this PIN code"
-              : "";
+  const detailsComplete = Boolean(customer.name.trim() && /^\S+@\S+\.\S+$/.test(customer.email.trim()) && customer.address.trim() && customer.city.trim() && customer.state.trim() && /^\d{6}$/.test(pincode));
+  const canCheckout = Boolean(detailsComplete && phoneVerified && verifiedPhone === customer.phone && phoneVerificationProof && quote?.serviceable && quote.pincode === pincode && quote.paymentMethod === (method === "COD" ? "COD" : "Prepaid") && (method !== "COD" || quote.codAvailable));
 
 
   return (
-    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-50 pt-24 text-slate-900">
+    <main className="checkout-page min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-50 pt-24 text-slate-900">
       <div className="mx-auto w-full min-w-0 max-w-3xl px-2 pb-8 sm:px-6 sm:pb-16">
         <h1 className="text-3xl font-extrabold text-slate-900 sm:text-5xl">Checkout</h1>
         <p className="mt-1 text-sm text-slate-600">Enter your delivery details to continue.</p>

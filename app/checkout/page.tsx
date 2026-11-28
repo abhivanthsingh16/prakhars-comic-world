@@ -272,7 +272,7 @@ export default function CheckoutPage() {
             </div>
             <div className="w-full min-w-0 space-y-3 p-4 sm:space-y-4 sm:p-5">
               <label className="block text-sm font-medium text-slate-300">Full name
-                <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
+                <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2.5 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
               </label>
               <label className="block text-sm font-medium text-slate-300">Mobile number
                 <input required type="tel" autoComplete="tel" pattern="[0-9+ -]{10,15}" value={customer.phone} readOnly={phoneVerified} onChange={(e) => update("phone", e.target.value)} placeholder="Enter 10-digit mobile number" aria-label="Mobile number" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 read-only:opacity-70 sm:mt-2 sm:p-4" />
@@ -309,15 +309,15 @@ export default function CheckoutPage() {
             </div>
           </section>
           {phoneVerified && verifiedPhone === customer.phone && (
-            <section className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-              <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl" aria-hidden="true">📍</span>
+            <section className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+              <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden="true">📍</span>
                 <div>
                   <h2 className="font-bold">Delivery address</h2>
                   <p className="text-xs text-slate-400">Where should we deliver your comic?</p>
                 </div>
               </div>
-              <div className="space-y-4 p-5">
+              <div className="space-y-3 p-3 sm:space-y-4 sm:p-5">
                 <label className="block text-sm font-medium text-slate-300">House / flat, street, area and landmark
                   <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
                 </label>
@@ -326,12 +326,12 @@ export default function CheckoutPage() {
                   {pincodeLoading && <span className="mt-2 block text-xs text-slate-300">Finding city and state...</span>}
                   {!pincodeLoading && pincodeStatus && <span role="status" className={`mt-2 block text-xs ${pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}`}>{pincodeStatus}</span>}
                 </label>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2 sm:gap-4">
                   <label className="block text-sm font-medium text-slate-300">City
-                    <input required readOnly autoComplete="address-level2" value={customer.city} placeholder="Auto-filled from PIN code" aria-label="City" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/50 px-3 py-3 text-white/80 outline-none sm:mt-2 sm:p-4" />
+                    <input required readOnly autoComplete="address-level2" value={customer.city} placeholder="Auto-filled from PIN code" aria-label="City" className="mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-slate-950/50 px-2 py-2.5 text-sm text-white/80 outline-none sm:mt-2 sm:p-4 sm:text-base" />
                   </label>
                   <label className="block text-sm font-medium text-slate-300">State
-                    <input required readOnly autoComplete="address-level1" value={customer.state} placeholder="Auto-filled from PIN code" aria-label="State" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/50 p-4 text-white/80 outline-none" />
+                    <input required readOnly autoComplete="address-level1" value={customer.state} placeholder="Auto-filled from PIN code" aria-label="State" className="mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-slate-950/50 px-2 py-2.5 text-sm text-white/80 outline-none sm:mt-2 sm:p-4 sm:text-base" />
                   </label>
                 </div>
               </div>
@@ -340,13 +340,13 @@ export default function CheckoutPage() {
           )}
           {phoneVerified && verifiedPhone === customer.phone && (
             <>
-            <div className="mt-6">
+            <div className="mt-4">
               <p className="mb-3 font-semibold">Choose payment method</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <button type="button" onClick={() => { setMethod("Razorpay"); setQuote(null); }} className={`rounded-xl border p-4 text-left ${method === "Razorpay" ? "border-yellow-400 bg-yellow-400/10" : "border-white/15 bg-slate-900"}`}>
+                <button type="button" onClick={() => { setMethod("Razorpay"); setQuote(null); }} className={`rounded-xl border p-3 text-left ${method === "Razorpay" ? "border-yellow-400 bg-yellow-400/10" : "border-white/15 bg-slate-900"}`}>
                   <span className="block font-bold">Pay Online</span><span className="mt-1 block text-sm text-slate-300">UPI, cards and net banking</span>
                 </button>
-                <button type="button" onClick={() => { setMethod("COD"); setQuote(null); }} className={`rounded-xl border p-4 text-left ${method === "COD" ? "border-yellow-400 bg-yellow-400/10" : "border-white/15 bg-slate-900"}`}>
+                <button type="button" onClick={() => { setMethod("COD"); setQuote(null); }} className={`rounded-xl border p-3 text-left ${method === "COD" ? "border-yellow-400 bg-yellow-400/10" : "border-white/15 bg-slate-900"}`}>
                   <span className="block font-bold">Cash on Delivery</span><span className="mt-1 block text-sm text-slate-300">Pay when your book arrives</span>
                 </button>
               </div>
@@ -363,14 +363,14 @@ export default function CheckoutPage() {
               ) : null}
             </div>
   
-            <div className="mt-7 rounded-2xl bg-slate-900 p-5">
+            <div className="mt-4 rounded-2xl bg-slate-900 p-4">
               <div className="flex justify-between gap-4"><span>The Alien Friend Lin x {quantity}</span><span>₹{subtotal}</span></div>
               <div className="mt-2 flex justify-between gap-4 text-sm text-slate-300"><span>Shipping charge</span><span>{canCheckout ? `₹${shippingCharge.toFixed(2)}` : "—"}</span></div>
               <div className="mt-3 flex justify-between border-t border-white/10 pt-3 text-lg font-bold"><span>Total to pay</span><span>₹{(subtotal + (canCheckout ? shippingCharge : 0)).toFixed(2)}</span></div>
   
             </div>
   
-            <button type="submit" disabled={loading || !canCheckout} className="mt-7 w-full rounded-full bg-yellow-400 py-4 text-lg font-bold text-black disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="submit" disabled={loading || !canCheckout} className="mt-4 w-full rounded-full bg-yellow-400 py-3 text-base font-bold text-black disabled:cursor-not-allowed disabled:opacity-60">
               {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : "Enter PIN code to calculate shipping"}
             </button>
   

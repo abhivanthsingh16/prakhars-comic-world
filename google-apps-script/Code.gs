@@ -34,10 +34,10 @@ function doPost(e) {
     if (data.action === "customer_lookup") {
       let customers = ss.getSheetByName("Customers");
       if (!customers) { customers = ss.insertSheet("Customers"); customers.appendRow(["Phone", "Customer Name", "Email", "Address", "City", "State", "PIN Code", "Updated At"]); customers.setFrozenRows(1); }
-      const phone = String(data.phone || "").replace(/\\D/g, "");
+      const phone = String(data.phone || "").replace(/\D/g, "");
       const rows = customers.getDataRange().getValues();
       for (let i = rows.length - 1; i >= 1; i--) {
-        if (String(rows[i][0]).replace(/\\D/g, "") === phone) {
+        if (String(rows[i][0]).replace(/\D/g, "") === phone) {
           return json({ ok: true, customer: { phone, name: rows[i][1] || "", email: rows[i][2] || "", address: rows[i][3] || "", city: rows[i][4] || "", state: rows[i][5] || "", pincode: String(rows[i][6] || "") } });
         }
       }
@@ -46,12 +46,12 @@ function doPost(e) {
     if (data.action === "customer_save") {
       const customers = ss.getSheetByName("Customers") || ss.insertSheet("Customers");
       if (customers.getLastRow() === 0) customers.appendRow(["Phone", "Customer Name", "Email", "Address", "City", "State", "PIN Code", "Updated At"]);
-      const phone = String(data.phone || "").replace(/\\D/g, "");
-      if (!/^91\\d{10}$/.test(phone) || !data.name || !data.email || !data.address || !/^\\d{6}$/.test(String(data.pincode || ""))) return json({ ok: false, error: "Invalid customer profile" });
+      const phone = String(data.phone || "").replace(/\D/g, "");
+      if (!/^91\d{10}$/.test(phone) || !data.name || !data.email || !data.address || !/^\d{6}$/.test(String(data.pincode || ""))) return json({ ok: false, error: "Invalid customer profile" });
       const row = [phone, data.name, data.email, data.address, data.city || "", data.state || "", String(data.pincode), new Date()];
       const rows = customers.getDataRange().getValues();
       let target = 0;
-      for (let i = 1; i < rows.length; i++) if (String(rows[i][0]).replace(/\\D/g, "") === phone) { target = i + 1; break; }
+      for (let i = 1; i < rows.length; i++) if (String(rows[i][0]).replace(/\D/g, "") === phone) { target = i + 1; break; }
       if (target) customers.getRange(target, 1, 1, row.length).setValues([row]);
       else customers.appendRow(row);
       return json({ ok: true });

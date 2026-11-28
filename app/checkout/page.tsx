@@ -130,6 +130,7 @@ export default function CheckoutPage() {
 
   const startPhoneVerification = async () => {
     setMessage("");
+    if (!customer.name.trim()) { setMessage("Enter your name first."); return; }
     const digits = customer.phone.replace(/\D/g, "");
     const mobile = digits.length === 10 ? `91${digits}` : digits;
     if (!/^91\d{10}$/.test(mobile)) {
@@ -156,14 +157,14 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const digits = customer.phone.replace(/\D/g, "");
-    if (digits.length !== 10 || phoneVerified || otpSent || otpLoading || autoOtpAttemptedPhone === customer.phone) return;
+    if (!customer.name.trim() || digits.length !== 10 || phoneVerified || otpSent || otpLoading || autoOtpAttemptedPhone === customer.phone) return;
     const phoneAtStart = customer.phone;
     const timer = window.setTimeout(() => {
       setAutoOtpAttemptedPhone(phoneAtStart);
       void startPhoneVerification();
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [customer.phone, phoneVerified, otpSent, otpLoading, autoOtpAttemptedPhone]);
+  }, [customer.name, customer.phone, phoneVerified, otpSent, otpLoading, autoOtpAttemptedPhone]);
 
   const verifyPhoneOtp = async () => {
     setMessage("");

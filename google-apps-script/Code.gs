@@ -85,6 +85,7 @@ function doPost(e) {
       set("Shipment Status", data.shipmentStatus);
       set("Order Status", data.orderStatus);
       set("Tracking URL", data.trackingUrl);
+      set("Manifest URL", data.manifestUrl);
       return json({ ok: true });
     }
     if (data.action === "create") {
@@ -130,7 +131,7 @@ function json(value) {
 }
 
 function ensureShippingColumns_(sheet) {
-  const required = ["Shiprocket Order ID", "Shiprocket Shipment ID", "AWB", "Courier", "Shipping Label URL", "Shipment Status", "Tracking URL"];
+  const required = ["Shiprocket Order ID", "Shiprocket Shipment ID", "AWB", "Courier", "Shipping Label URL", "Shipment Status", "Tracking URL", "Manifest URL"];
   const last = Math.max(1, sheet.getLastColumn());
   const headers = sheet.getRange(1, 1, 1, last).getValues()[0].map(String);
   required.forEach(name => {

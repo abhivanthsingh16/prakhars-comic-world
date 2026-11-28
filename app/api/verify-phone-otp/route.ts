@@ -17,13 +17,13 @@ export async function POST(request: NextRequest) {
 
     const response = await fetch("https://control.msg91.com/api/v5/widget/verifyAccessToken", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ authkey, "access-token": accessToken }),
+      headers: { "Content-Type": "application/json", Accept: "application/json", authkey },
+      body: JSON.stringify({ "access-token": accessToken }),
       cache: "no-store",
     });
     const result = await response.json().catch(() => ({}));
     const status = String(result?.type || result?.status || "").toLowerCase();
-    const verified = response.ok && (result?.success === true || status === "success" || result?.verified === true);
+    const verified = response.ok && status === "success" && String(result?.message || "").replace(/\\D/g, "") === phone;
     if (!verified) {
       return NextResponse.json({ error: result?.message || "MSG91 could not confirm this OTP. Please try again." }, { status: 401 });
     }

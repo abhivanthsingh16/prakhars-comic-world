@@ -23,13 +23,88 @@ async function getToken(): Promise<string> {
   return cachedToken;
 }
 
-export async function shiprocketGet(path: string) {
+async function request(path: string, method: "GET" | "POST", body?: unknown) {
   const token = await getToken();
   const response = await fetch(`${BASE}${path}`, {
+    method,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     cache: "no-store",
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "Shiprocket request failed.");
+  const raw = await response.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = { message: raw }; }
+  if (!response.ok) {
+    const message = data?.message || data?.errors && JSON.stringify(data.errors) || `Shiprocket request failed (${response.status}).`;
+    throw new Error(message);
+  }
   return data;
+}
+
+export function shiprocketGet(path: string) {
+  return request(path, "GET");
+}
+
+export function shiprocketPost(path: string, body: unknown) {
+  return request(path, "POST", body);
+}
+
+export async function createShiprocketOrder(input: {
+  orderId: string; name: string; email: string; phone: string; address: string;
+  city: string; state: string; pincode: string; quantity: number; subtotal: number;
+  paymentMethod: "COD" | "Razorpay";
+}) {
+  const nameParts = input.name.trim().split(/\\s+/);
+  const firstName = nameParts.shift() || "Customer";
+  const lastName = nameParts.join(" ") || "Customer";
+  return shiprocketPost("/orders/create/adhoc", {
+    order_id: input.orderId,
+    order_date: new Date().toISOString().slice(0, 10) + " 10:00",
+    pickup_location: "Home",
+    billing_customer_name: firstName,
+    billing_last_name: lastName,
+    billing_address: input.address,
+    billing_city: input.city,
+    billing_pincode: input.pincode,
+    billing_state: input.state,
+    billing_country: "India",
+    billing_email: input.email,
+    billing_phone: input.phone.replace(/\\D/g, "").slice(-10),
+    shipping_is_billing: true,
+    order_items: [{
+      name: "The Alien Friend Lin",
+      sku: "LIN-LEO-BOOK-001",
+      units: input.quantity,
+      selling_price: 299,
+    }],
+    payment_method: input.paymentMethod === "COD" ? "COD" : "Prepaid",
+    sub_total: input.subtotal,
+    length: 25,
+    breadth: 15,
+    height: Math.max(1, input.quantity),
+    weight: 0.2 * input.quantity,
+  });
+}
+
+export async function assignShiprocketAwb(shipmentId: number, courierId?: number) {
+  return shiprocketPost("/courier/assign/awb", {
+    shipment_id: shipmentId,
+    ...(courierId ? { courier_id: courierId } : {}),
+  });
+}
+
+export async function generateShiprocketLabel(shipmentId: number) {
+  return shiprocketPost("/courier/generate/label", { shipment_id: [shipmentId] });
+}
+
+export async function requestShiprocketPickup(shipmentId: number) {
+  return shiprocketPost("/courier/generate/pickup", { shipment_id: shipmentId });
+}
+
+export async function cancelShiprocketShipment(awb: string) {
+  return shiprocketPost("/orders/cancel/shipment/awbs", { awbs: [awb] });
+}
+
+export async function trackShiprocketShipment(awb: string) {
+  return shiprocketGet(`/courier/track/awb/${encodeURIComponent(awb)}`);
 }

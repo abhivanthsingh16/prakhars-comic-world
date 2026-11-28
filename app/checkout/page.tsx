@@ -128,9 +128,9 @@ export default function CheckoutPage() {
 
   const startPhoneVerification = async () => {
     setMessage("");
-    const digits = customer.phone.replace(/\\D/g, "");
+    const digits = customer.phone.replace(/\D/g, "");
     const mobile = digits.length === 10 ? `91${digits}` : digits;
-    if (!/^91\\d{10}$/.test(mobile)) {
+    if (!/^91\d{10}$/.test(mobile)) {
       setMessage("Enter a valid 10-digit Indian mobile number.");
       return;
     }
@@ -165,13 +165,13 @@ export default function CheckoutPage() {
 
   const verifyPhoneOtp = async () => {
     setMessage("");
-    if (!/^\\d{4}$/.test(otp) || !otpRequestId) {
+    if (!/^\d{4}$/.test(otp) || !otpRequestId) {
       setMessage("Enter the 4-digit OTP. If the code expired, request a new one.");
       return;
     }
     setOtpLoading(true);
     try {
-      const digits = customer.phone.replace(/\\D/g, "");
+      const digits = customer.phone.replace(/\D/g, "");
       const mobile = digits.length === 10 ? `91${digits}` : digits;
       const response = await fetch("/api/confirm-phone-otp", {
         method: "POST", headers: { "Content-Type": "application/json" },

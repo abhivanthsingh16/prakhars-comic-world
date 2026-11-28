@@ -280,6 +280,19 @@ export default function CheckoutPage() {
   const shippingCharge = quote?.serviceable && quote.cheapest ? quote.cheapest.rate : 0;
   const detailsComplete = Boolean(customer.name.trim() && /^\S+@\S+\.\S+$/.test(customer.email.trim()) && customer.address.trim() && customer.city.trim() && customer.state.trim() && /^\d{6}$/.test(pincode));
   const canCheckout = Boolean(detailsComplete && phoneVerified && verifiedPhone === customer.phone && phoneVerificationProof && quote?.serviceable && quote.pincode === pincode && quote.paymentMethod === (method === "COD" ? "COD" : "Prepaid") && (method !== "COD" || quote.codAvailable));
+  const checkoutBlockReason = !phoneVerified || verifiedPhone !== customer.phone || !phoneVerificationProof
+    ? "Verify your mobile number first"
+    : !detailsComplete
+      ? "Complete your delivery details"
+      : quoteLoading
+        ? "Calculating delivery charge…"
+        : !quote || quote.pincode !== pincode || quote.paymentMethod !== (method === "COD" ? "COD" : "Prepaid")
+          ? "Waiting for delivery quote…"
+          : !quote.serviceable
+            ? "Delivery is unavailable for this PIN code"
+            : method === "COD" && !quote.codAvailable
+              ? "COD is unavailable for this PIN code"
+              : "";
 
 
   return (

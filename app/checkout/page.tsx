@@ -37,6 +37,7 @@ export default function CheckoutPage() {
   const [method, setMethod] = useState<"Razorpay" | "COD">("Razorpay");
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
+  const [otpRequestId, setOtpRequestId] = useState("");
   const [otpLoading, setOtpLoading] = useState(false);
   const [msg91Initialized, setMsg91Initialized] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
@@ -125,6 +126,7 @@ export default function CheckoutPage() {
       setVerifiedPhone("");
       setOtpSent(false);
       setOtp("");
+      setOtpRequestId("");
       setAutoOtpAttemptedPhone("");
     }
   };
@@ -179,10 +181,17 @@ export default function CheckoutPage() {
         await new Promise<void>((resolve) => window.setTimeout(resolve, 400));
       }
       if (!window.sendOtp) throw new Error("MSG91 send OTP method is unavailable.");
-      window.sendOtp(mobile, () => {
+      window.sendOtp(mobile, (data) => {
+        const requestId = data?.reqId || data?.requestId || data?.message;
+        if (typeof requestId !== "string" || requestId.length < 8) {
+          setOtpLoading(false);
+          setMessage("MSG91 accepted the OTP request but did not return its request ID. Please try again.");
+          return;
+        }
+        setOtpRequestId(requestId);
         setOtpSent(true);
         setOtpLoading(false);
-        setMessage("OTP sent. Enter the 4-digit code you received.");
+        setMessage("OTP request accepted. Enter the code sent to your mobile.");
       }, (error) => {
         setOtpLoading(false);
         setMessage(typeof error === "string" ? error : "Could not send OTP. Please try again.");
@@ -210,8 +219,8 @@ export default function CheckoutPage() {
       setMessage("Enter the 4-digit OTP.");
       return;
     }
-    if (!window.verifyOtp) {
-      setMessage("OTP verification is not ready. Please request a new OTP.");
+    if (!window.verifyOtp || !otpRequestId) {
+      setMessage("The OTP request has expired or is missing. Please resend the OTP.");
       return;
     }
     setOtpLoading(true);
@@ -232,6 +241,7 @@ export default function CheckoutPage() {
         setPhoneVerified(true);
         setOtpSent(false);
         setOtp("");
+        setOtpRequestId("");
         setMessage("Mobile number verified successfully.");
       } catch (error) {
         setMessage(error instanceof Error ? error.message : "Could not verify this mobile number.");
@@ -241,7 +251,7 @@ export default function CheckoutPage() {
     }, (error) => {
       setOtpLoading(false);
       setMessage(typeof error === "string" ? error : "Incorrect or expired OTP. Please try again.");
-    });
+    }, otpRequestId);
   };
 
   const handleCheckout = async (event: FormEvent<HTMLFormElement>) => {
@@ -339,7 +349,7 @@ export default function CheckoutPage() {
                         <input inputMode="numeric" maxLength={4} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Enter 4-digit OTP" aria-label="4-digit OTP" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-950/80 p-3 text-white outline-none focus:border-yellow-400" />
                         <button type="button" disabled={otpLoading || otp.length !== 4} onClick={verifyPhoneOtp} className="w-full rounded-xl bg-yellow-400 px-5 py-3 text-sm font-bold text-black disabled:opacity-50 sm:w-auto">{otpLoading ? "Verifying..." : "Verify OTP"}</button>
                         </div>
-                        <button type="button" disabled={otpLoading} onClick={() => { setOtp(""); setOtpSent(false); setAutoOtpAttemptedPhone(""); }} className="text-sm font-semibold text-yellow-300 underline disabled:opacity-50">Resend OTP</button>
+                        <button type="button" disabled={otpLoading} onClick={() => { setOtp(""); setOtpRequestId(""); setOtpSent(false); setAutoOtpAttemptedPhone(""); }} className="text-sm font-semibold text-yellow-300 underline disabled:opacity-50">Resend OTP</button>
                       </div>
                     )}
                     {autoOtpAttemptedPhone === customer.phone && !otpSent && !otpLoading && !phoneVerified && (

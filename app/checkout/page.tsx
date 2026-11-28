@@ -376,9 +376,7 @@ export default function CheckoutPage() {
               {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : "Enter PIN code to calculate shipping"}
             </button>
   
-            <button type="submit" disabled={loading || !canCheckout} className="mt-4 w-full rounded-full bg-yellow-400 py-3 text-base font-bold text-black disabled:cursor-not-allowed disabled:opacity-60">
-              {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : "Enter PIN code to calculate shipping"}
-            </button>
+
   
             </>
           )}

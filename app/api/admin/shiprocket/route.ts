@@ -17,6 +17,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const action = String(body.action || "");
     if (action === "book") {
+      const sheetUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
+      const sheetSecret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET;
+      if (!sheetUrl || !sheetSecret) throw new Error("Order register is not configured.");
+      const listResponse = await fetch(sheetUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "orders_list", secret: sheetSecret }), cache: "no-store" });
+      const listData = await listResponse.json();
+      const savedOrder = (listData.orders || []).find((o: Record<string, unknown>) => String(o["Order ID"]) === String(body.orderId));
+      if (!listResponse.ok || !listData.ok || !savedOrder) throw new Error("Could not verify this order in the order register.");
+      if (String(savedOrder["Order Status"]) !== "Packed") throw new Error("Mark this order as Packed in the dashboard before booking its shipment.");
+
       const required = ["orderId", "name", "email", "phone", "address", "city", "state", "pincode"];
       if (required.some(k => typeof body[k] !== "string" || !body[k].trim()) ||
           !Number.isInteger(Number(body.quantity)) || Number(body.quantity) < 1 || Number(body.quantity) > 10) {

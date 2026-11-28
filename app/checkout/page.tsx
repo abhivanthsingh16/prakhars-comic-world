@@ -258,9 +258,9 @@ export default function CheckoutPage() {
 
   return (
     <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-50 pt-24 text-slate-900">
-      <div className="mx-auto w-full min-w-0 max-w-3xl px-3 pb-10 sm:px-6 sm:pb-16">
-        <h1 className="text-4xl font-black sm:text-5xl">Checkout</h1>
-        <p className="mt-3 text-slate-300">Enter your delivery details to continue.</p>
+      <div className="mx-auto w-full min-w-0 max-w-3xl px-2 pb-8 sm:px-6 sm:pb-16">
+        <h1 className="text-3xl font-extrabold text-slate-900 sm:text-5xl">Checkout</h1>
+        <p className="mt-1 text-sm text-slate-600">Enter your delivery details to continue.</p>
         <form id="checkout-form" onSubmit={handleCheckout} className="mt-3 w-full min-w-0 max-w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:mt-6 sm:p-6">
           <section className="mb-2 rounded-xl border border-slate-200 bg-white p-2.5 sm:p-4">
             <label className="block text-sm font-semibold text-slate-200">Delivery PIN code
@@ -271,14 +271,14 @@ export default function CheckoutPage() {
             </div>
           </section>
           <section className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-2 sm:px-5 sm:py-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg" aria-hidden="true">👤</span>
+            <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-1.5 sm:px-5 sm:py-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-sm" aria-hidden="true">👤</span>
               <div>
-                <h2 className="font-bold">Contact details</h2>
+                <h2 className="text-sm font-bold text-slate-900">Contact details</h2>
                 <p className="text-xs text-slate-500">Your order updates will be sent here</p>
               </div>
             </div>
-            <div className="w-full min-w-0 space-y-2 p-2.5 sm:space-y-3 sm:p-4">
+            <div className="w-full min-w-0 space-y-1.5 p-2 sm:space-y-3 sm:p-4">
               <label className="block text-sm font-medium text-slate-300">Full name
                 <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
               </label>
@@ -321,11 +321,11 @@ export default function CheckoutPage() {
               <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg" aria-hidden="true">📍</span>
                 <div>
-                  <h2 className="font-bold">Delivery address</h2>
+                  <h2 className="text-sm font-bold text-slate-900">Delivery address</h2>
                   <p className="text-xs text-slate-500">Where should we deliver your comic?</p>
                 </div>
               </div>
-              <div className="space-y-2 p-2.5 sm:space-y-3 sm:p-4">
+              <div className="space-y-1.5 p-2 sm:space-y-3 sm:p-4">
                 <label className="block text-sm font-medium text-slate-300">House / flat, street, area and landmark
                   <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
                 </label>
@@ -344,9 +344,9 @@ export default function CheckoutPage() {
           )}
           {phoneVerified && verifiedPhone === customer.phone && (
             <>
-            <div className="mt-4">
-              <p className="mb-3 font-semibold">Choose payment method</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+            <div className="mt-2">
+              <p className="mb-1.5 text-sm font-bold text-slate-900">Choose payment method</p>
+              <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => { setMethod("Razorpay"); setQuote(null); }} className={`rounded-xl border p-3 text-left ${method === "Razorpay" ? "border-blue-500 bg-blue-50" : "border-slate-200 bg-white"}`}>
                   <span className="block font-bold">Pay Online</span><span className="mt-1 block text-sm text-slate-600">UPI, cards and net banking</span>
                 </button>
@@ -355,7 +355,7 @@ export default function CheckoutPage() {
                 </button>
               </div>
             </div>
-            <div className="mt-4 min-h-6 text-sm" aria-live="polite">
+            <div className="mt-2 min-h-4 text-xs" aria-live="polite">
               {quoteLoading ? (
                 <p className="text-slate-300">Calculating shipping...</p>
               ) : quote?.serviceable && quote.cheapest?.etd ? (

@@ -30,11 +30,20 @@ export async function POST(request: NextRequest) {
       receipt: `linleo_${Date.now()}`,
       notes: { product: "The Alien Friend Lin", quantity: String(quantity), shipping_charge: shippingCharge.toFixed(2), delivery_pincode: pincode },
     });
-    await saveOrder({
-      action: "create", orderId: order.id, razorpayOrderId: order.id,
-      name: name.trim(), email: email.trim(), phone: phone.trim(), address: address.trim(),
-      quantity, subtotal: 299 * quantity, shippingCharge, total: 299 * quantity + shippingCharge, pincode, paymentMethod: "Razorpay", paymentStatus: "Pending",
-    });
+    // Do not let the spreadsheet webhook hold the customer in checkout.
+    // The verified-payment callback will ensure the order is recorded as Paid.
+    try {
+      await Promise.race([
+        saveOrder({
+          action: "create", orderId: order.id, razorpayOrderId: order.id,
+          name: name.trim(), email: email.trim(), phone: phone.trim(), address: address.trim(),
+          quantity, subtotal: 299 * quantity, shippingCharge, total: 299 * quantity + shippingCharge, pincode, paymentMethod: "Razorpay", paymentStatus: "Pending",
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Order register timed out")), 5000)),
+      ]);
+    } catch (loggingError) {
+      console.error("Pending order spreadsheet logging failed; payment can continue:", loggingError);
+    }
     return NextResponse.json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to create payment order. Please try again." }, { status: 500 });

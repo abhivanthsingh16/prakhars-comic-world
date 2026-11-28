@@ -74,6 +74,15 @@ function doPost(e) {
           return json({ ok: true });
         }
       }
+      if (data.name && data.email && data.phone && data.address && data.quantity) {
+        sheet.appendRow([
+          data.orderId, new Date(), data.name, data.email, data.phone, data.address,
+          data.quantity, data.subtotal || 0, "Razorpay", "Paid", "New",
+          data.razorpayOrderId || data.orderId, data.paymentId || "",
+          data.shippingCharge || 0, data.total || data.subtotal || 0, data.pincode || ""
+        ]);
+        return json({ ok: true, createdFromVerifiedPayment: true });
+      }
       return json({ ok: false, error: "Order not found" });
     }
     return json({ ok: false, error: "Unknown action" });

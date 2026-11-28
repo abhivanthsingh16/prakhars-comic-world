@@ -261,7 +261,15 @@ export default function CheckoutPage() {
       <div className="mx-auto w-full min-w-0 max-w-3xl px-3 pb-10 sm:px-6 sm:pb-16">
         <h1 className="text-4xl font-black sm:text-5xl">Checkout</h1>
         <p className="mt-3 text-slate-300">Enter your delivery details to continue.</p>
-        <form onSubmit={handleCheckout} className="mt-6 w-full min-w-0 max-w-full rounded-3xl border border-white/10 bg-white/5 p-3 sm:mt-8 sm:p-8">
+        <form id="checkout-form" onSubmit={handleCheckout} className="mt-6 w-full min-w-0 max-w-full rounded-3xl border border-white/10 bg-white/5 p-3 sm:mt-8 sm:p-8">
+          <section className="mb-3 rounded-2xl border border-yellow-400/30 bg-slate-900/80 p-3 sm:p-4">
+            <label className="block text-sm font-semibold text-slate-200">Delivery PIN code
+              <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
+            </label>
+            <div className="mt-1.5 min-h-4 text-xs" aria-live="polite">
+              {pincodeLoading ? <span className="text-slate-300">Finding city and state...</span> : pincodeStatus ? <span className={pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}>{pincodeStatus}</span> : quoteLoading ? <span className="text-slate-300">Checking delivery availability...</span> : quote?.serviceable ? <span className="text-emerald-300">Delivery available to this PIN code</span> : null}
+            </div>
+          </section>
           <section className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
             <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5 sm:py-4">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden="true">👤</span>
@@ -321,11 +329,7 @@ export default function CheckoutPage() {
                 <label className="block text-sm font-medium text-slate-300">House / flat, street, area and landmark
                   <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
                 </label>
-                <label className="block text-sm font-medium text-slate-300">PIN code
-                  <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
-                  {pincodeLoading && <span className="mt-2 block text-xs text-slate-300">Finding city and state...</span>}
-                  {!pincodeLoading && pincodeStatus && <span role="status" className={`mt-2 block text-xs ${pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}`}>{pincodeStatus}</span>}
-                </label>
+
                 <div className="grid grid-cols-2 gap-2 sm:gap-4">
                   <label className="block text-sm font-medium text-slate-300">City
                     <input required readOnly autoComplete="address-level2" value={customer.city} placeholder="Auto-filled from PIN code" aria-label="City" className="mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-slate-950/50 px-2 py-2.5 text-sm text-white/80 outline-none sm:mt-2 sm:p-4 sm:text-base" />
@@ -363,12 +367,14 @@ export default function CheckoutPage() {
               ) : null}
             </div>
   
-            <div className="mt-4 rounded-2xl bg-slate-900 p-4">
+            <div className="hidden rounded-2xl bg-slate-900 p-4 sm:block">
               <div className="flex justify-between gap-4"><span>The Alien Friend Lin x {quantity}</span><span>₹{subtotal}</span></div>
               <div className="mt-2 flex justify-between gap-4 text-sm text-slate-300"><span>Shipping charge</span><span>{canCheckout ? `₹${shippingCharge.toFixed(2)}` : "—"}</span></div>
               <div className="mt-3 flex justify-between border-t border-white/10 pt-3 text-lg font-bold"><span>Total to pay</span><span>₹{(subtotal + (canCheckout ? shippingCharge : 0)).toFixed(2)}</span></div>
-  
             </div>
+            <button type="submit" disabled={loading || !canCheckout} className="hidden mt-4 w-full rounded-full bg-yellow-400 py-3 text-base font-bold text-black disabled:cursor-not-allowed disabled:opacity-60 sm:block">
+              {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : "Enter PIN code to calculate shipping"}
+            </button>
   
             <button type="submit" disabled={loading || !canCheckout} className="mt-4 w-full rounded-full bg-yellow-400 py-3 text-base font-bold text-black disabled:cursor-not-allowed disabled:opacity-60">
               {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : "Enter PIN code to calculate shipping"}
@@ -378,7 +384,21 @@ export default function CheckoutPage() {
           )}
           <p className="mt-3 text-center text-xs text-slate-400">Lin and Leo · Secure checkout</p>
         </form>
+        <div className="h-24 sm:hidden" aria-hidden="true" />
       </div>
+                {phoneVerified && verifiedPhone === customer.phone && (
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-slate-950/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 shadow-2xl backdrop-blur sm:hidden">
+              <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-400">Total to pay</p>
+                  <p className="text-lg font-extrabold">₹{(subtotal + (canCheckout ? shippingCharge : 0)).toFixed(2)}</p>
+                </div>
+                <button type="submit" form="checkout-form" disabled={loading || !canCheckout} className="min-h-12 flex-1 rounded-full bg-yellow-400 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50">
+                  {loading ? "Processing..." : canCheckout ? (method === "COD" ? "Place COD order" : "Pay securely") : quoteLoading ? "Checking delivery..." : "Check PIN / shipping"}
+                </button>
+              </div>
+            </div>
+          )}
     </main>
   );
 }

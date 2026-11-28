@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/admin-auth";
-import { assignShiprocketAwb, cancelShiprocketShipment, createShiprocketOrder, generateShiprocketLabel, requestShiprocketPickup } from "@/lib/shiprocket";
+import { assignShiprocketAwb, cancelShiprocketShipment, createShiprocketOrder, generateShiprocketLabel, generateShiprocketManifest, requestShiprocketPickup } from "@/lib/shiprocket";
 
 export const runtime = "nodejs";
 async function updateSheet(values: Record<string, unknown>) {
@@ -47,8 +47,10 @@ export async function POST(request: NextRequest) {
       const shipmentId = Number(body.shipmentId);
       if (!Number.isInteger(shipmentId) || shipmentId <= 0) return NextResponse.json({ error: "Invalid shipment ID." }, { status: 400 });
       const result = await requestShiprocketPickup(shipmentId);
-      await updateSheet({ orderId: String(body.orderId), shipmentStatus: "Pickup requested", orderStatus: "Pickup scheduled" });
-      return NextResponse.json({ ok: true, result });
+      const manifest = await generateShiprocketManifest(shipmentId);
+      const manifestUrl = String(manifest?.manifest_url || "");
+      await updateSheet({ orderId: String(body.orderId), shipmentStatus: "Pickup requested", orderStatus: "Pickup scheduled", manifestUrl });
+      return NextResponse.json({ ok: true, result, manifestUrl });
     }
     if (action === "cancel") {
       const awb = String(body.awb || "").trim();

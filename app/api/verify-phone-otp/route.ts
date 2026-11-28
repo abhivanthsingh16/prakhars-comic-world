@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     });
     const result = await response.json().catch(() => ({}));
     const status = String(result?.type || result?.status || "").toLowerCase();
-    const verified = response.ok && status === "success" && String(result?.message || "").replace(/\\D/g, "") === phone;
+    const verified = response.ok && status === "success" && String(result?.message || "").replace(/\D/g, "") === phone;
     if (!verified) {
       return NextResponse.json({ error: result?.message || "MSG91 could not confirm this OTP. Please try again." }, { status: 401 });
     }

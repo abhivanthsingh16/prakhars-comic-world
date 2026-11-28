@@ -56,6 +56,37 @@ function doPost(e) {
       else customers.appendRow(row);
       return json({ ok: true });
     }
+    if (data.action === "orders_list") {
+      ensureShippingColumns_(sheet);
+      const values = sheet.getDataRange().getValues();
+      const headers = values[0].map(String);
+      const rows = values.slice(1).filter(r => r[0]).map(r => {
+        const item = {};
+        headers.forEach((h, i) => item[h] = r[i] instanceof Date ? r[i].toISOString() : r[i]);
+        return item;
+      }).reverse();
+      return json({ ok: true, orders: rows });
+    }
+    if (data.action === "shipping_update") {
+      ensureShippingColumns_(sheet);
+      const values = sheet.getDataRange().getValues();
+      const headers = values[0].map(String);
+      const rowIndex = values.findIndex((r, i) => i > 0 && String(r[0]) === String(data.orderId));
+      if (rowIndex < 1) return json({ ok: false, error: "Order not found" });
+      const set = (header, value) => {
+        const col = headers.indexOf(header);
+        if (col >= 0 && value !== undefined) sheet.getRange(rowIndex + 1, col + 1).setValue(value);
+      };
+      set("Shiprocket Order ID", data.shiprocketOrderId);
+      set("Shiprocket Shipment ID", data.shipmentId);
+      set("AWB", data.awb);
+      set("Courier", data.courier);
+      set("Shipping Label URL", data.labelUrl);
+      set("Shipment Status", data.shipmentStatus);
+      set("Order Status", data.orderStatus);
+      set("Tracking URL", data.trackingUrl);
+      return json({ ok: true });
+    }
     if (data.action === "create") {
       if (sheet.getLastColumn() < 16) sheet.getRange(1, 14, 1, 3).setValues([["Shipping Charge (INR)", "Total (INR)", "Delivery PIN"]]);
       sheet.appendRow([
@@ -96,4 +127,16 @@ function doPost(e) {
 function json(value) {
   return ContentService.createTextOutput(JSON.stringify(value))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function ensureShippingColumns_(sheet) {
+  const required = ["Shiprocket Order ID", "Shiprocket Shipment ID", "AWB", "Courier", "Shipping Label URL", "Shipment Status", "Tracking URL"];
+  const last = Math.max(1, sheet.getLastColumn());
+  const headers = sheet.getRange(1, 1, 1, last).getValues()[0].map(String);
+  required.forEach(name => {
+    if (headers.indexOf(name) === -1) {
+      sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name).setFontWeight("bold");
+      headers.push(name);
+    }
+  });
 }

@@ -84,7 +84,6 @@ export default function AdminOrdersPage() {
 
   const newOrders = orders.filter(o => field(o, "Order Status") === "New").length;
   const booked = orders.filter(o => field(o, "Shiprocket Shipment ID")).length;
-  const pending = orders.filter(o => !field(o, "Shiprocket Shipment ID") && field(o, "Order Status") !== "Cancelled").length;
 
   return (
     <main className="min-h-screen bg-slate-950 px-3 pb-12 pt-24 text-white sm:px-6">
@@ -121,8 +120,8 @@ export default function AdminOrdersPage() {
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 {!shipmentId && status !== "Cancelled" && <button disabled={isBusy} onClick={() => perform(order, "book")} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"book" ? "Booking…" : "Book shipment + label"}</button>}
-                {shipmentId && !["Pickup scheduled","Picked up","Delivered","Cancelled"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "pickup")} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"pickup" ? "Scheduling…" : "Schedule pickup"}</button>}
-                {awb && !["Picked up","Delivered","Cancelled"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "cancel")} className="rounded-lg border border-rose-700 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-50">{busy === id+"cancel" ? "Cancelling…" : "Cancel shipment"}</button>}
+                {shipmentId && !["Pickup scheduled","Picked up","Delivered","Cancelled","Cancellation Requested"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "pickup")} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"pickup" ? "Scheduling…" : "Schedule pickup"}</button>}
+                {awb && !["Picked up","Delivered","Cancelled","Cancellation Requested"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "cancel")} className="rounded-lg border border-rose-700 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-50">{busy === id+"cancel" ? "Cancelling…" : "Cancel shipment"}</button>}
                 {field(order, "Shipping Label URL") && <a href={field(order, "Shipping Label URL")} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-xs">Open label</a>}
                 {field(order, "Tracking URL") && <a href={field(order, "Tracking URL")} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-xs">Track shipment</a>}
               </div>

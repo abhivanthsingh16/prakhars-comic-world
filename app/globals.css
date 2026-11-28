@@ -219,3 +219,14 @@ html:has(.checkout-page)::-webkit-scrollbar {
     margin-top: 5px !important;
   }
 }
+
+/* Make typed checkout text less heavy while retaining the 16px iOS no-zoom minimum. */
+.checkout-page input,
+.checkout-page textarea {
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.01em;
+}
+.checkout-page input[readonly] {
+  font-weight: 400 !important;
+}

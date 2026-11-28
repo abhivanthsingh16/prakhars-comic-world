@@ -7,9 +7,9 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const digits = String(body?.phone || "").replace(/\\D/g, "");
+    const digits = String(body?.phone || "").replace(/\D/g, "");
     const phone = digits.length === 10 ? `91${digits}` : digits;
-    if (!/^91\\d{10}$/.test(phone) || !isPhoneVerificationProofValid(phone, body?.phoneVerificationProof)) {
+    if (!/^91\d{10}$/.test(phone) || !isPhoneVerificationProofValid(phone, body?.phoneVerificationProof)) {
       return NextResponse.json({ error: "Please verify this mobile number again." }, { status: 401 });
     }
     if (body.action === "lookup") {
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
         state: String(body.state || "").trim(),
         pincode: String(body.pincode || "").trim(),
       };
-      if (!profile.name || !/^\\S+@\\S+\\.\\S+$/.test(profile.email) || !profile.address || !profile.city || !profile.state || !/^\\d{6}$/.test(profile.pincode)) {
+      if (!profile.name || !/^\S+@\S+\\.\S+$/.test(profile.email) || !profile.address || !profile.city || !profile.state || !/^\d{6}$/.test(profile.pincode)) {
         return NextResponse.json({ error: "Please complete your delivery details before saving." }, { status: 400 });
       }
       await saveCustomerProfile(profile);

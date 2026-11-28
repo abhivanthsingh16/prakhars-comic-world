@@ -224,9 +224,11 @@ export default function CheckoutPage() {
     }
     setLoading(true);
     try {
+      setMessage("Saving your delivery details…");
       const profileSave = await fetch("/api/customer-profile", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "save", ...customer, pincode, phoneVerificationProof }),
+        signal: AbortSignal.timeout(12000),
       });
       const profileSaveResult = await profileSave.json();
       if (!profileSave.ok) throw new Error(profileSaveResult.error || "Could not save your delivery details. Please try again.");
@@ -241,9 +243,11 @@ export default function CheckoutPage() {
         return;
       }
       if (!scriptReady || !window.Razorpay) throw new Error("Online payment is still loading. Please try again or select Cash on Delivery.");
+      setMessage("Connecting to secure payment…");
       const response = await fetch("/api/create-order", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...customer, quantity, pincode, shippingCharge: quote.cheapest?.rate || 0, phoneVerificationProof }),
+        signal: AbortSignal.timeout(20000),
       });
       const order = await response.json();
       if (!response.ok) throw new Error(order.error || "Could not start payment.");
@@ -270,9 +274,15 @@ export default function CheckoutPage() {
         },
         modal: { ondismiss: () => setLoading(false) },
       };
-      new window.Razorpay(options).open();
+      const checkout = new window.Razorpay(options);
+      checkout.on?.("payment.failed", (failure: { error?: { description?: string } }) => {
+        setMessage(failure?.error?.description || "Payment failed. Please try again or choose Cash on Delivery.");
+        setLoading(false);
+      });
+      setMessage("Opening secure payment window…");
+      checkout.open();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.");
+      setMessage(error instanceof Error ? (error.name === "TimeoutError" ? "The server is taking too long to respond. Please try again in a moment." : error.message) : "Something went wrong. Please try again.");
       setLoading(false);
     }
   };

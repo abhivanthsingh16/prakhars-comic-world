@@ -267,7 +267,7 @@ export default function CheckoutPage() {
               <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
             </label>
             <div className="mt-1.5 min-h-4 text-xs" aria-live="polite">
-              {pincodeLoading ? <span className="text-slate-300">Finding city and state...</span> : pincodeStatus ? <span className={pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}>{pincodeStatus}</span> : quoteLoading ? <span className="text-slate-300">Checking delivery availability...</span> : quote?.serviceable ? <span className="text-emerald-300">Delivery available to this PIN code</span> : null}
+              {pincodeLoading ? <span className="text-slate-600">Finding city and state...</span> : pincodeStatus ? <span className={pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}>{pincodeStatus}</span> : quoteLoading ? <span className="text-slate-600">Checking delivery availability...</span> : quote?.serviceable ? <span className="text-emerald-300">Delivery available to this PIN code</span> : null}
             </div>
           </section>
           <section className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -279,30 +279,30 @@ export default function CheckoutPage() {
               </div>
             </div>
             <div className="w-full min-w-0 space-y-1.5 p-2 sm:space-y-3 sm:p-4">
-              <label className="block text-sm font-medium text-slate-300">Full name
+              <label className="block text-xs font-semibold text-slate-700">Full name
                 <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
               </label>
-              <label className="block text-sm font-medium text-slate-300">Mobile number
+              <label className="block text-xs font-semibold text-slate-700">Mobile number
                 <input required type="tel" autoComplete="tel" pattern="[0-9+ -]{10,15}" value={customer.phone} readOnly={phoneVerified} onChange={(e) => update("phone", e.target.value)} placeholder="Enter 10-digit mobile number" aria-label="Mobile number" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 read-only:opacity-70 sm:mt-2 sm:p-4" />
               </label>
               <div className="mt-3">
                 {phoneVerified && verifiedPhone === customer.phone ? (
-                  <p className="text-sm font-semibold text-emerald-300">✓ Mobile number verified</p>
+                  <p className="text-xs font-semibold text-emerald-700">✓ Mobile number verified</p>
                 ) : (
                   <div className="space-y-3">
                     {otpLoading && !otpSent && <p className="text-sm text-slate-600">Sending verification code automatically...</p>}
                     {otpSent && (
                       <div className="w-full min-w-0 space-y-2">
-                        <p role="status" className="text-sm text-emerald-300">OTP request accepted. If the SMS has not arrived, wait a moment and use “Resend OTP”.</p>
+                        <p role="status" className="text-xs text-emerald-700">OTP request accepted. If the SMS has not arrived, wait a moment and use “Resend OTP”.</p>
                         <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                        <input inputMode="numeric" maxLength={4} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Enter 4-digit OTP" aria-label="4-digit OTP" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-950/80 p-3 text-white outline-none focus:border-yellow-400" />
-                        <button type="button" disabled={otpLoading || otp.length !== 4} onClick={verifyPhoneOtp} className="w-full rounded-xl bg-yellow-400 px-5 py-3 text-sm font-bold text-black disabled:opacity-50 sm:w-auto">{otpLoading ? "Verifying..." : "Verify OTP"}</button>
+                        <input inputMode="numeric" maxLength={4} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Enter 4-digit OTP" aria-label="4-digit OTP" className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-900 outline-none focus:border-blue-500" />
+                        <button type="button" disabled={otpLoading || otp.length !== 4} onClick={verifyPhoneOtp} className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">{otpLoading ? "Verifying..." : "Verify OTP"}</button>
                         </div>
-                        <button type="button" disabled={otpLoading} onClick={() => { setOtp(""); setOtpRequestId(""); setOtpSent(false); setAutoOtpAttemptedPhone(""); }} className="text-sm font-semibold text-yellow-300 underline disabled:opacity-50">Resend OTP</button>
+                        <button type="button" disabled={otpLoading} onClick={() => { setOtp(""); setOtpRequestId(""); setOtpSent(false); setAutoOtpAttemptedPhone(""); }} className="text-xs font-semibold text-blue-600 underline disabled:opacity-50">Resend OTP</button>
                       </div>
                     )}
                     {autoOtpAttemptedPhone === customer.phone && !otpSent && !otpLoading && !phoneVerified && (
-                      <button type="button" onClick={() => setAutoOtpAttemptedPhone("")} className="text-sm font-semibold text-yellow-300 underline">Try sending OTP again</button>
+                      <button type="button" onClick={() => setAutoOtpAttemptedPhone("")} className="text-xs font-semibold text-blue-600 underline">Try sending OTP again</button>
                     )}
                     {message && !phoneVerified && <p role="alert" className="text-sm text-rose-300">{message}</p> }
                   </div>
@@ -310,7 +310,7 @@ export default function CheckoutPage() {
 
               </div>
               {phoneVerified && verifiedPhone === customer.phone && (
-                              <label className="block text-sm font-medium text-slate-300">Email address
+                              <label className="block text-xs font-semibold text-slate-700">Email address
                                 <input required type="email" autoComplete="email" value={customer.email} onChange={(e) => update("email", e.target.value)} placeholder="Enter email address" aria-label="Email address" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
                               </label>
               )}
@@ -318,7 +318,7 @@ export default function CheckoutPage() {
           </section>
           {phoneVerified && verifiedPhone === customer.phone && (
             <section className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
+              <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-1.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg" aria-hidden="true">📍</span>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">Delivery address</h2>
@@ -326,15 +326,15 @@ export default function CheckoutPage() {
                 </div>
               </div>
               <div className="space-y-1.5 p-2 sm:space-y-3 sm:p-4">
-                <label className="block text-sm font-medium text-slate-300">House / flat, street, area and landmark
+                <label className="block text-xs font-semibold text-slate-700">House / flat, street, area and landmark
                   <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
                 </label>
 
                 <div className="grid grid-cols-2 gap-2 sm:gap-4">
-                  <label className="block text-sm font-medium text-slate-300">City
+                  <label className="block text-xs font-semibold text-slate-700">City
                     <input required readOnly autoComplete="address-level2" value={customer.city} placeholder="Auto-filled from PIN code" aria-label="City" className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-700 outline-none sm:mt-2 sm:p-4 sm:text-base" />
                   </label>
-                  <label className="block text-sm font-medium text-slate-300">State
+                  <label className="block text-xs font-semibold text-slate-700">State
                     <input required readOnly autoComplete="address-level1" value={customer.state} placeholder="Auto-filled from PIN code" aria-label="State" className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-700 outline-none sm:mt-2 sm:p-4 sm:text-base" />
                   </label>
                 </div>
@@ -357,13 +357,13 @@ export default function CheckoutPage() {
             </div>
             <div className="mt-2 min-h-4 text-xs" aria-live="polite">
               {quoteLoading ? (
-                <p className="text-slate-300">Calculating shipping...</p>
+                <p className="text-slate-600">Calculating shipping...</p>
               ) : quote?.serviceable && quote.cheapest?.etd ? (
                 <p className="text-emerald-200">Estimated delivery: {quote.cheapest.etd}</p>
               ) : message ? (
                 <p role="alert" className="flex items-center gap-2 text-rose-300"><span aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-rose-300 font-bold">!</span>{message}</p>
               ) : !/^\d{6}$/.test(pincode) ? (
-                <p className="text-slate-300">Enter your 6-digit PIN code to calculate shipping.</p>
+                <p className="text-slate-600">Enter your 6-digit PIN code to calculate shipping.</p>
               ) : null}
             </div>
   

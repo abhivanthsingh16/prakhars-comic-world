@@ -42,18 +42,7 @@ export default function CheckoutPage() {
   const subtotal = 299 * quantity;
   const fullAddress = [customer.address, customer.city, customer.state, pincode].filter(Boolean).join(", ");
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("linleo-checkout-address-v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === "object") {
-          setCustomer((current) => ({ ...current, name: String(parsed.name || ""), email: String(parsed.email || ""), phone: String(parsed.phone || ""), address: String(parsed.address || ""), city: String(parsed.city || ""), state: String(parsed.state || "") }));
-          if (/^\\d{6}$/.test(String(parsed.pincode || ""))) setPincode(String(parsed.pincode));
-        }
-      }
-    } catch { /* Ignore unavailable or invalid saved checkout data. */ }
-  }, []);
+
 
   useEffect(() => {
     const requestedQuantity = Number(new URLSearchParams(window.location.search).get("quantity") || "1");
@@ -200,7 +189,22 @@ export default function CheckoutPage() {
       setOtpSent(false);
       setOtp("");
       setOtpRequestId("");
-      setMessage("Mobile number verified successfully.");
+      const profileResponse = await fetch("/api/customer-profile", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "lookup", phone: mobile, phoneVerificationProof: result.phoneVerificationProof }),
+      });
+      const profileResult = await profileResponse.json();
+      if (!profileResponse.ok) throw new Error(profileResult.error || "Could not load saved details.");
+      if (profileResult.customer) {
+        const saved = profileResult.customer;
+        setCustomer((current) => ({ ...current, name: saved.name || current.name, email: saved.email || "", phone: current.phone, address: saved.address || "", city: saved.city || "", state: saved.state || "" }));
+        setPincode(String(saved.pincode || ""));
+        setMessage("Mobile verified. Your saved delivery details have been filled in.");
+      } else {
+        setCustomer((current) => ({ ...current, email: "", address: "", city: "", state: "" }));
+        setPincode("");
+        setMessage("Mobile number verified. Please enter your PIN code and delivery details.");
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not verify this mobile number.");
     } finally {
@@ -217,9 +221,12 @@ export default function CheckoutPage() {
       setMessage("Please check shipping serviceability again for your PIN code and selected payment method.");
       return;
     }
-    try {
-      localStorage.setItem("linleo-checkout-address-v1", JSON.stringify({ name: customer.name, email: customer.email, phone: customer.phone, address: customer.address, city: customer.city, state: customer.state, pincode }));
-    } catch { /* Checkout can continue if browser storage is unavailable. */ }
+    const profileSave = await fetch("/api/customer-profile", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "save", ...customer, pincode, phoneVerificationProof }),
+    });
+    const profileSaveResult = await profileSave.json();
+    if (!profileSave.ok) { setMessage(profileSaveResult.error || "Could not save your delivery details. Please try again."); return; }
     setLoading(true);
     try {
       if (method === "COD") {
@@ -292,14 +299,7 @@ export default function CheckoutPage() {
         <h1 className="text-3xl font-extrabold text-slate-900 sm:text-5xl">Checkout</h1>
         <p className="mt-1 text-sm text-slate-600">Enter your delivery details to continue.</p>
         <form id="checkout-form" onSubmit={handleCheckout} className="mt-3 w-full min-w-0 max-w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:mt-6 sm:p-6">
-          <section className="mb-2 rounded-xl border border-slate-200 bg-white p-2.5 sm:p-4">
-            <label className="block text-sm font-semibold text-slate-200">Delivery PIN code
-              <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
-            </label>
-            <div className="mt-1.5 min-h-4 text-xs" aria-live="polite">
-              {pincodeLoading ? <span className="text-slate-600">Finding city and state...</span> : pincodeStatus ? <span className={pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}>{pincodeStatus}</span> : quoteLoading ? <span className="text-slate-600">Checking delivery availability...</span> : quote?.serviceable ? <span className="text-emerald-300">Delivery available to this PIN code</span> : null}
-            </div>
-          </section>
+
           <section className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-1.5 sm:px-5 sm:py-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-sm" aria-hidden="true">👤</span>
@@ -339,14 +339,20 @@ export default function CheckoutPage() {
                 )}
 
               </div>
-              {phoneVerified && verifiedPhone === customer.phone && (
-                              <label className="block text-xs font-semibold text-slate-700">Email address
-                                <input required type="email" autoComplete="email" value={customer.email} onChange={(e) => update("email", e.target.value)} placeholder="Enter email address" aria-label="Email address" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
-                              </label>
-              )}
+
             </div>
           </section>
           {phoneVerified && verifiedPhone === customer.phone && (
+          {phoneVerified && verifiedPhone === customer.phone && (
+          <section className="mb-2 rounded-xl border border-slate-200 bg-white p-2.5 sm:p-4">
+            <label className="block text-sm font-semibold text-slate-200">Delivery PIN code
+              <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
+            </label>
+            <div className="mt-1.5 min-h-4 text-xs" aria-live="polite">
+              {pincodeLoading ? <span className="text-slate-600">Finding city and state...</span> : pincodeStatus ? <span className={pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}>{pincodeStatus}</span> : quoteLoading ? <span className="text-slate-600">Checking delivery availability...</span> : quote?.serviceable ? <span className="text-emerald-300">Delivery available to this PIN code</span> : null}
+            </div>
+          </section>
+          )}
             <section className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-1.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg" aria-hidden="true">📍</span>
@@ -358,6 +364,9 @@ export default function CheckoutPage() {
               <div className="space-y-1.5 p-2 sm:space-y-3 sm:p-4">
                 <label className="block text-xs font-semibold text-slate-700">House / flat, street, area and landmark
                   <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
+                </label>
+                <label className="block text-xs font-semibold text-slate-700">Email address
+                  <input required type="email" autoComplete="email" value={customer.email} onChange={(e) => update("email", e.target.value)} placeholder="Enter email address" aria-label="Email address" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
                 </label>
 
                 <div className="grid grid-cols-2 gap-2 sm:gap-4">

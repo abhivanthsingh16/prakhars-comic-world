@@ -9,6 +9,10 @@ function setupSheet() {
     "Quantity", "Book Subtotal (INR)", "Payment Method", "Payment Status", "Order Status",
     "Razorpay Order ID", "Razorpay Payment ID", "Shipping Charge (INR)", "Total (INR)", "Delivery PIN"
   ]);
+  const customers = ss.insertSheet("Customers");
+  customers.appendRow(["Phone", "Customer Name", "Email", "Address", "City", "State", "PIN Code", "Updated At"]);
+  customers.setFrozenRows(1);
+  customers.getRange(1, 1, 1, 8).setFontWeight("bold");
   sheet.setFrozenRows(1);
   sheet.getRange(1, 1, 1, 16).setFontWeight("bold");
   PropertiesService.getScriptProperties().setProperty("SPREADSHEET_ID", ss.getId());
@@ -25,7 +29,33 @@ function doPost(e) {
     lock.waitLock(10000);
     const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
     if (!id) return json({ ok: false, error: "Run setupSheet first" });
-    const sheet = SpreadsheetApp.openById(id).getSheetByName("Orders");
+    const ss = SpreadsheetApp.openById(id);
+    const sheet = ss.getSheetByName("Orders");
+    if (data.action === "customer_lookup") {
+      const customers = ss.getSheetByName("Customers");
+      if (!customers) return json({ ok: false, error: "Customers sheet is missing. Run setupSheet again or add a Customers sheet." });
+      const phone = String(data.phone || "").replace(/\\D/g, "");
+      const rows = customers.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        if (String(rows[i][0]).replace(/\\D/g, "") === phone) {
+          return json({ ok: true, customer: { phone, name: rows[i][1] || "", email: rows[i][2] || "", address: rows[i][3] || "", city: rows[i][4] || "", state: rows[i][5] || "", pincode: String(rows[i][6] || "") } });
+        }
+      }
+      return json({ ok: true, customer: null });
+    }
+    if (data.action === "customer_save") {
+      const customers = ss.getSheetByName("Customers") || ss.insertSheet("Customers");
+      if (customers.getLastRow() === 0) customers.appendRow(["Phone", "Customer Name", "Email", "Address", "City", "State", "PIN Code", "Updated At"]);
+      const phone = String(data.phone || "").replace(/\\D/g, "");
+      if (!/^91\\d{10}$/.test(phone) || !data.name || !data.email || !data.address || !/^\\d{6}$/.test(String(data.pincode || ""))) return json({ ok: false, error: "Invalid customer profile" });
+      const row = [phone, data.name, data.email, data.address, data.city || "", data.state || "", String(data.pincode), new Date()];
+      const rows = customers.getDataRange().getValues();
+      let target = 0;
+      for (let i = 1; i < rows.length; i++) if (String(rows[i][0]).replace(/\\D/g, "") === phone) { target = i + 1; break; }
+      if (target) customers.getRange(target, 1, 1, row.length).setValues([row]);
+      else customers.appendRow(row);
+      return json({ ok: true });
+    }
     if (data.action === "create") {
       if (sheet.getLastColumn() < 16) sheet.getRange(1, 14, 1, 3).setValues([["Shipping Charge (INR)", "Total (INR)", "Delivery PIN"]]);
       sheet.appendRow([

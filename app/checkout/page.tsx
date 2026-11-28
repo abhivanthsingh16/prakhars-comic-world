@@ -262,7 +262,7 @@ export default function CheckoutPage() {
           try {
             const verification = await fetch("/api/verify-payment", {
               method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payment),
+              body: JSON.stringify({ ...payment, name: customer.name, email: customer.email, phone: customer.phone, address: fullAddress, quantity, subtotal, shippingCharge, total: subtotal + shippingCharge, pincode, paymentMethod: "Razorpay" }),
             });
             const result = await verification.json();
             if (!verification.ok || !result.verified) throw new Error(result.error || "Payment could not be verified.");

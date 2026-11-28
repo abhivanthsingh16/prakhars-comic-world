@@ -74,8 +74,8 @@ export default function AdminOrdersPage() {
       const response = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: field(order, "Order ID"), status }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update packing status.");
+      setOrders(current => current.map(item => field(item, "Order ID") === field(order, "Order ID") ? { ...item, "Order Status": status } : item));
       setMessage(`Order marked as ${status}.`);
-      await loadOrders();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update packing status."); }
     finally { setBusy(""); }
   };

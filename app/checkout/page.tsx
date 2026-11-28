@@ -251,7 +251,7 @@ export default function CheckoutPage() {
     }, (error) => {
       setOtpLoading(false);
       setMessage(typeof error === "string" ? error : "Incorrect or expired OTP. Please try again.");
-    }, otpRequestId);
+    });
   };
 
   const handleCheckout = async (event: FormEvent<HTMLFormElement>) => {

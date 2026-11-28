@@ -356,7 +356,8 @@ export default function CheckoutPage() {
               </div>
           <div className="border-b border-slate-100 px-3 py-2 sm:px-5">
             <label className="block text-xs font-semibold text-slate-700">Delivery PIN code
-              <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
+              <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="6-digit PIN code" aria-label="6-digit PIN code" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none transition focus:border-blue-500" />
+            </label>
             <div className="mt-1 min-h-4 text-[11px]" aria-live="polite">
               {pincodeLoading ? <span className="text-slate-600">Finding city and state...</span> : pincodeStatus ? <span className={pincodeStatus.includes("filled") ? "text-emerald-700" : "text-rose-700"}>{pincodeStatus}</span> : quoteLoading ? <span className="text-slate-600">Checking delivery availability...</span> : quote?.serviceable ? <span className="text-emerald-700">Delivery available to this PIN code</span> : null}
             </div>

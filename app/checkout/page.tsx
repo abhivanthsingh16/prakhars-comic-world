@@ -257,40 +257,40 @@ export default function CheckoutPage() {
   const canCheckout = Boolean(phoneVerified && verifiedPhone === customer.phone && phoneVerificationProof && quote?.serviceable && quote.pincode === pincode && quote.paymentMethod === (method === "COD" ? "COD" : "Prepaid") && (method !== "COD" || quote.codAvailable));
 
   return (
-    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-gradient-to-b from-slate-950 via-blue-950 to-black pt-24 text-white">
+    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-50 pt-24 text-slate-900">
       <div className="mx-auto w-full min-w-0 max-w-3xl px-3 pb-10 sm:px-6 sm:pb-16">
         <h1 className="text-4xl font-black sm:text-5xl">Checkout</h1>
         <p className="mt-3 text-slate-300">Enter your delivery details to continue.</p>
-        <form id="checkout-form" onSubmit={handleCheckout} className="mt-6 w-full min-w-0 max-w-full rounded-3xl border border-white/10 bg-white/5 p-3 sm:mt-8 sm:p-8">
-          <section className="mb-3 rounded-2xl border border-yellow-400/30 bg-slate-900/80 p-3 sm:p-4">
+        <form id="checkout-form" onSubmit={handleCheckout} className="mt-3 w-full min-w-0 max-w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:mt-6 sm:p-6">
+          <section className="mb-2 rounded-xl border border-slate-200 bg-white p-2.5 sm:p-4">
             <label className="block text-sm font-semibold text-slate-200">Delivery PIN code
-              <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
+              <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} value={pincode} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 6); setPincode(value); setQuote(null); setCustomer((current) => ({ ...current, city: "", state: "" })); }} placeholder="Enter 6-digit PIN code" aria-label="6-digit PIN code" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
             </label>
             <div className="mt-1.5 min-h-4 text-xs" aria-live="polite">
               {pincodeLoading ? <span className="text-slate-300">Finding city and state...</span> : pincodeStatus ? <span className={pincodeStatus.includes("filled") ? "text-emerald-300" : "text-rose-300"}>{pincodeStatus}</span> : quoteLoading ? <span className="text-slate-300">Checking delivery availability...</span> : quote?.serviceable ? <span className="text-emerald-300">Delivery available to this PIN code</span> : null}
             </div>
           </section>
-          <section className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5 sm:py-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden="true">👤</span>
+          <section className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-2 sm:px-5 sm:py-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg" aria-hidden="true">👤</span>
               <div>
                 <h2 className="font-bold">Contact details</h2>
-                <p className="text-xs text-slate-400">Your order updates will be sent here</p>
+                <p className="text-xs text-slate-500">Your order updates will be sent here</p>
               </div>
             </div>
-            <div className="w-full min-w-0 space-y-3 p-4 sm:space-y-4 sm:p-5">
+            <div className="w-full min-w-0 space-y-2 p-2.5 sm:space-y-3 sm:p-4">
               <label className="block text-sm font-medium text-slate-300">Full name
-                <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2.5 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
+                <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
               </label>
               <label className="block text-sm font-medium text-slate-300">Mobile number
-                <input required type="tel" autoComplete="tel" pattern="[0-9+ -]{10,15}" value={customer.phone} readOnly={phoneVerified} onChange={(e) => update("phone", e.target.value)} placeholder="Enter 10-digit mobile number" aria-label="Mobile number" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 read-only:opacity-70 sm:mt-2 sm:p-4" />
+                <input required type="tel" autoComplete="tel" pattern="[0-9+ -]{10,15}" value={customer.phone} readOnly={phoneVerified} onChange={(e) => update("phone", e.target.value)} placeholder="Enter 10-digit mobile number" aria-label="Mobile number" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 read-only:opacity-70 sm:mt-2 sm:p-4" />
               </label>
               <div className="mt-3">
                 {phoneVerified && verifiedPhone === customer.phone ? (
                   <p className="text-sm font-semibold text-emerald-300">✓ Mobile number verified</p>
                 ) : (
                   <div className="space-y-3">
-                    {otpLoading && !otpSent && <p className="text-sm text-slate-300">Sending verification code automatically...</p>}
+                    {otpLoading && !otpSent && <p className="text-sm text-slate-600">Sending verification code automatically...</p>}
                     {otpSent && (
                       <div className="w-full min-w-0 space-y-2">
                         <p role="status" className="text-sm text-emerald-300">OTP request accepted. If the SMS has not arrived, wait a moment and use “Resend OTP”.</p>
@@ -311,31 +311,31 @@ export default function CheckoutPage() {
               </div>
               {phoneVerified && verifiedPhone === customer.phone && (
                               <label className="block text-sm font-medium text-slate-300">Email address
-                                <input required type="email" autoComplete="email" value={customer.email} onChange={(e) => update("email", e.target.value)} placeholder="Enter email address" aria-label="Email address" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
+                                <input required type="email" autoComplete="email" value={customer.email} onChange={(e) => update("email", e.target.value)} placeholder="Enter email address" aria-label="Email address" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
                               </label>
               )}
             </div>
           </section>
           {phoneVerified && verifiedPhone === customer.phone && (
-            <section className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+            <section className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden="true">📍</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg" aria-hidden="true">📍</span>
                 <div>
                   <h2 className="font-bold">Delivery address</h2>
-                  <p className="text-xs text-slate-400">Where should we deliver your comic?</p>
+                  <p className="text-xs text-slate-500">Where should we deliver your comic?</p>
                 </div>
               </div>
-              <div className="space-y-3 p-3 sm:space-y-4 sm:p-5">
+              <div className="space-y-2 p-2.5 sm:space-y-3 sm:p-4">
                 <label className="block text-sm font-medium text-slate-300">House / flat, street, area and landmark
-                  <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
+                  <textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="Enter house number, street, area and landmark" aria-label="House, street and area" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 sm:mt-2 sm:p-4" />
                 </label>
 
                 <div className="grid grid-cols-2 gap-2 sm:gap-4">
                   <label className="block text-sm font-medium text-slate-300">City
-                    <input required readOnly autoComplete="address-level2" value={customer.city} placeholder="Auto-filled from PIN code" aria-label="City" className="mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-slate-950/50 px-2 py-2.5 text-sm text-white/80 outline-none sm:mt-2 sm:p-4 sm:text-base" />
+                    <input required readOnly autoComplete="address-level2" value={customer.city} placeholder="Auto-filled from PIN code" aria-label="City" className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-700 outline-none sm:mt-2 sm:p-4 sm:text-base" />
                   </label>
                   <label className="block text-sm font-medium text-slate-300">State
-                    <input required readOnly autoComplete="address-level1" value={customer.state} placeholder="Auto-filled from PIN code" aria-label="State" className="mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-slate-950/50 px-2 py-2.5 text-sm text-white/80 outline-none sm:mt-2 sm:p-4 sm:text-base" />
+                    <input required readOnly autoComplete="address-level1" value={customer.state} placeholder="Auto-filled from PIN code" aria-label="State" className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-700 outline-none sm:mt-2 sm:p-4 sm:text-base" />
                   </label>
                 </div>
               </div>
@@ -347,11 +347,11 @@ export default function CheckoutPage() {
             <div className="mt-4">
               <p className="mb-3 font-semibold">Choose payment method</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <button type="button" onClick={() => { setMethod("Razorpay"); setQuote(null); }} className={`rounded-xl border p-3 text-left ${method === "Razorpay" ? "border-yellow-400 bg-yellow-400/10" : "border-white/15 bg-slate-900"}`}>
-                  <span className="block font-bold">Pay Online</span><span className="mt-1 block text-sm text-slate-300">UPI, cards and net banking</span>
+                <button type="button" onClick={() => { setMethod("Razorpay"); setQuote(null); }} className={`rounded-xl border p-3 text-left ${method === "Razorpay" ? "border-blue-500 bg-blue-50" : "border-slate-200 bg-white"}`}>
+                  <span className="block font-bold">Pay Online</span><span className="mt-1 block text-sm text-slate-600">UPI, cards and net banking</span>
                 </button>
-                <button type="button" onClick={() => { setMethod("COD"); setQuote(null); }} className={`rounded-xl border p-3 text-left ${method === "COD" ? "border-yellow-400 bg-yellow-400/10" : "border-white/15 bg-slate-900"}`}>
-                  <span className="block font-bold">Cash on Delivery</span><span className="mt-1 block text-sm text-slate-300">Pay when your book arrives</span>
+                <button type="button" onClick={() => { setMethod("COD"); setQuote(null); }} className={`rounded-xl border p-3 text-left ${method === "COD" ? "border-blue-500 bg-blue-50" : "border-slate-200 bg-white"}`}>
+                  <span className="block font-bold">Cash on Delivery</span><span className="mt-1 block text-sm text-slate-600">Pay when your book arrives</span>
                 </button>
               </div>
             </div>
@@ -367,12 +367,12 @@ export default function CheckoutPage() {
               ) : null}
             </div>
   
-            <div className="hidden rounded-2xl bg-slate-900 p-4 sm:block">
+            <div className="hidden rounded-xl bg-slate-50 p-3 sm:block">
               <div className="flex justify-between gap-4"><span>The Alien Friend Lin x {quantity}</span><span>₹{subtotal}</span></div>
-              <div className="mt-2 flex justify-between gap-4 text-sm text-slate-300"><span>Shipping charge</span><span>{canCheckout ? `₹${shippingCharge.toFixed(2)}` : "—"}</span></div>
-              <div className="mt-3 flex justify-between border-t border-white/10 pt-3 text-lg font-bold"><span>Total to pay</span><span>₹{(subtotal + (canCheckout ? shippingCharge : 0)).toFixed(2)}</span></div>
+              <div className="mt-2 flex justify-between gap-4 text-sm text-slate-600"><span>Shipping charge</span><span>{quote?.serviceable && quote.pincode === pincode ? `₹${shippingCharge.toFixed(2)}` : quoteLoading ? "Calculating…" : "Enter PIN to calculate"}</span></div>
+              <div className="mt-3 flex justify-between border-t border-slate-200 pt-2 text-lg font-bold"><span>Total to pay</span><span>₹{(subtotal + (canCheckout ? shippingCharge : 0)).toFixed(2)}</span></div>
             </div>
-            <button type="submit" disabled={loading || !canCheckout} className="hidden mt-4 w-full rounded-full bg-yellow-400 py-3 text-base font-bold text-black disabled:cursor-not-allowed disabled:opacity-60 sm:block">
+            <button type="submit" disabled={loading || !canCheckout} className="hidden mt-4 w-full rounded-full bg-blue-600 py-3 text-base font-bold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:block">
               {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : "Enter PIN code to calculate shipping"}
             </button>
   
@@ -380,18 +380,15 @@ export default function CheckoutPage() {
   
             </>
           )}
-          <p className="mt-3 text-center text-xs text-slate-400">Lin and Leo · Secure checkout</p>
+          <p className="mt-3 text-center text-xs text-slate-500">Lin and Leo · Secure checkout</p>
         </form>
         <div className="h-24 sm:hidden" aria-hidden="true" />
       </div>
                 {phoneVerified && verifiedPhone === customer.phone && (
-            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-slate-950/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 shadow-2xl backdrop-blur sm:hidden">
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 shadow-2xl backdrop-blur sm:hidden">
               <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs text-slate-400">Total to pay</p>
-                  <p className="text-lg font-extrabold">₹{(subtotal + (canCheckout ? shippingCharge : 0)).toFixed(2)}</p>
-                </div>
-                <button type="submit" form="checkout-form" disabled={loading || !canCheckout} className="min-h-12 flex-1 rounded-full bg-yellow-400 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50">
+                <div className="min-w-0 flex-1"><div className="grid grid-cols-3 gap-2 text-[10px] leading-tight text-slate-500"><span>Book</span><span>Shipping</span><span>Total</span><strong className="text-xs text-slate-800">₹{subtotal.toFixed(2)}</strong><strong className="text-xs text-slate-800">{quote?.serviceable && quote.pincode === pincode ? `₹${shippingCharge.toFixed(2)}` : quoteLoading ? "…" : "—"}</strong><strong className="text-sm text-slate-900">₹{(subtotal + (quote?.serviceable && quote.pincode === pincode ? shippingCharge : 0)).toFixed(2)}</strong></div></div>
+                <button type="submit" form="checkout-form" disabled={loading || !canCheckout} className="min-h-12 flex-1 rounded-full bg-blue-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
                   {loading ? "Processing..." : canCheckout ? (method === "COD" ? "Place COD order" : "Pay securely") : quoteLoading ? "Checking delivery..." : "Check PIN / shipping"}
                 </button>
               </div>

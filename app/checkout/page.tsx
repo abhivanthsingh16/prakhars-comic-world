@@ -22,7 +22,6 @@ type ShippingQuote = {
 export default function CheckoutPage() {
   const [quantity, setQuantity] = useState(1);
   const [customer, setCustomer] = useState<Customer>({ name: "", email: "", phone: "", address: "", city: "", state: "" });
-  const [savedAddressLoaded, setSavedAddressLoaded] = useState(false);
   const [pincode, setPincode] = useState("");
   const [pincodeStatus, setPincodeStatus] = useState("");
   const [pincodeLoading, setPincodeLoading] = useState(false);
@@ -54,7 +53,6 @@ export default function CheckoutPage() {
         }
       }
     } catch { /* Ignore unavailable or invalid saved checkout data. */ }
-    setSavedAddressLoaded(true);
   }, []);
 
   useEffect(() => {

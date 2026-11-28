@@ -32,8 +32,8 @@ function doPost(e) {
     const ss = SpreadsheetApp.openById(id);
     const sheet = ss.getSheetByName("Orders");
     if (data.action === "customer_lookup") {
-      const customers = ss.getSheetByName("Customers");
-      if (!customers) return json({ ok: false, error: "Customers sheet is missing. Run setupSheet again or add a Customers sheet." });
+      let customers = ss.getSheetByName("Customers");
+      if (!customers) { customers = ss.insertSheet("Customers"); customers.appendRow(["Phone", "Customer Name", "Email", "Address", "City", "State", "PIN Code", "Updated At"]); customers.setFrozenRows(1); }
       const phone = String(data.phone || "").replace(/\\D/g, "");
       const rows = customers.getDataRange().getValues();
       for (let i = rows.length - 1; i >= 1; i--) {

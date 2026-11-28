@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { Mail, MapPin } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (pathname === "/checkout") return null;
+
   return (
     <footer className="border-t border-white/10 bg-gradient-to-b from-slate-950 to-black">
 

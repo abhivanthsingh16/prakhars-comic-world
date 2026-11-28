@@ -5,10 +5,6 @@ import { FormEvent, useEffect, useState } from "react";
 declare global {
   interface Window {
     Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-    initSendOTP?: (configuration: Record<string, unknown>) => void;
-    sendOtp?: (identifier: string, success?: (data: any) => void, failure?: (error: any) => void) => void;
-    verifyOtp?: (otp: string, success?: (data: any) => void, failure?: (error: any) => void) => void;
-    isCaptchaVerified?: () => boolean;
   }
 }
 
@@ -39,7 +35,6 @@ export default function CheckoutPage() {
   const [otp, setOtp] = useState("");
   const [otpRequestId, setOtpRequestId] = useState("");
   const [otpLoading, setOtpLoading] = useState(false);
-  const [msg91Initialized, setMsg91Initialized] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [phoneVerificationProof, setPhoneVerificationProof] = useState("");
   const [verifiedPhone, setVerifiedPhone] = useState("");
@@ -131,74 +126,29 @@ export default function CheckoutPage() {
     }
   };
 
-  const loadMsg91Sdk = async () => {
-    if (window.initSendOTP) return;
-    await new Promise<void>((resolve, reject) => {
-      const existing = document.querySelector<HTMLScriptElement>('script[src="https://verify.msg91.com/otp-provider.js"]');
-      if (existing) {
-        existing.addEventListener("load", () => resolve(), { once: true });
-        existing.addEventListener("error", () => reject(new Error("MSG91 OTP service could not load.")), { once: true });
-        if (window.initSendOTP) resolve();
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = "https://verify.msg91.com/otp-provider.js";
-      script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error("MSG91 OTP service could not load."));
-      document.body.appendChild(script);
-    });
-    if (!window.initSendOTP) throw new Error("MSG91 OTP service did not initialize.");
-  };
-
   const startPhoneVerification = async () => {
     setMessage("");
-    const digits = customer.phone.replace(/\D/g, "");
+    const digits = customer.phone.replace(/\\D/g, "");
     const mobile = digits.length === 10 ? `91${digits}` : digits;
-    if (!/^91\d{10}$/.test(mobile)) {
+    if (!/^91\\d{10}$/.test(mobile)) {
       setMessage("Enter a valid 10-digit Indian mobile number.");
-      return;
-    }
-    const widgetId = process.env.NEXT_PUBLIC_MSG91_WIDGET_ID || "366b676a4a76353033363535";
-    const tokenAuth = process.env.NEXT_PUBLIC_MSG91_TOKEN_AUTH;
-    if (!widgetId || !tokenAuth) {
-      setMessage("OTP service configuration is missing. Please contact the store.");
       return;
     }
     setOtpLoading(true);
     try {
-      await loadMsg91Sdk();
-      if (!msg91Initialized) {
-        window.initSendOTP?.({
-          widgetId,
-          tokenAuth,
-          identifier: mobile,
-          exposeMethods: true,
-          success: () => undefined,
-          failure: (error: unknown) => setMessage(typeof error === "string" ? error : "OTP verification failed. Please try again."),
-        });
-        setMsg91Initialized(true);
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 400));
-      }
-      if (!window.sendOtp) throw new Error("MSG91 send OTP method is unavailable.");
-      window.sendOtp(mobile, (data) => {
-        const requestId = data?.reqId || data?.requestId || data?.message;
-        if (typeof requestId !== "string" || requestId.length < 8) {
-          setOtpLoading(false);
-          setMessage("MSG91 accepted the OTP request but did not return its request ID. Please try again.");
-          return;
-        }
-        setOtpRequestId(requestId);
-        setOtpSent(true);
-        setOtpLoading(false);
-        setMessage("OTP request accepted. Enter the code sent to your mobile.");
-      }, (error) => {
-        setOtpLoading(false);
-        setMessage(typeof error === "string" ? error : "Could not send OTP. Please try again.");
+      const response = await fetch("/api/send-phone-otp", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: mobile }),
       });
+      const result = await response.json();
+      if (!response.ok || !result.sent || !result.requestId) throw new Error(result.error || "Could not send OTP.");
+      setOtpRequestId(result.requestId);
+      setOtpSent(true);
+      setOtpLoading(false);
+      setMessage("OTP sent. Enter the 4-digit code you received.");
     } catch (error) {
       setOtpLoading(false);
-      setMessage(error instanceof Error ? error.message : "Could not start phone verification.");
+      setMessage(error instanceof Error ? error.message : "Could not send OTP. Please try again.");
     }
   };
 
@@ -215,43 +165,34 @@ export default function CheckoutPage() {
 
   const verifyPhoneOtp = async () => {
     setMessage("");
-    if (!/^\d{4}$/.test(otp)) {
-      setMessage("Enter the 4-digit OTP.");
-      return;
-    }
-    if (!window.verifyOtp || !otpRequestId) {
-      setMessage("The OTP request has expired or is missing. Please resend the OTP.");
+    if (!/^\\d{4}$/.test(otp) || !otpRequestId) {
+      setMessage("Enter the 4-digit OTP. If the code expired, request a new one.");
       return;
     }
     setOtpLoading(true);
-    window.verifyOtp(otp, async (data) => {
-      try {
-        const accessToken = data?.["access-token"] || data?.accessToken || data?.token || (typeof data?.message === "string" && data.message.split(".").length === 3 ? data.message : undefined);
-        if (typeof accessToken !== "string") throw new Error("MSG91 did not return a verification token.");
-        const digits = customer.phone.replace(/\D/g, "");
-        const mobile = digits.length === 10 ? `91${digits}` : digits;
-        const response = await fetch("/api/verify-phone-otp", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ accessToken, phone: mobile }),
-        });
-        const result = await response.json();
-        if (!response.ok || !result.verified || !result.phoneVerificationProof) throw new Error(result.error || "Mobile number verification failed.");
-        setPhoneVerificationProof(result.phoneVerificationProof);
-        setVerifiedPhone(customer.phone);
-        setPhoneVerified(true);
-        setOtpSent(false);
-        setOtp("");
-        setOtpRequestId("");
-        setMessage("Mobile number verified successfully.");
-      } catch (error) {
-        setMessage(error instanceof Error ? error.message : "Could not verify this mobile number.");
-      } finally {
-        setOtpLoading(false);
+    try {
+      const digits = customer.phone.replace(/\\D/g, "");
+      const mobile = digits.length === 10 ? `91${digits}` : digits;
+      const response = await fetch("/api/confirm-phone-otp", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: mobile, otp, requestId: otpRequestId }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.verified || !result.phoneVerificationProof) {
+        throw new Error(result.error || "Mobile number verification failed.");
       }
-    }, (error) => {
+      setPhoneVerificationProof(result.phoneVerificationProof);
+      setVerifiedPhone(customer.phone);
+      setPhoneVerified(true);
+      setOtpSent(false);
+      setOtp("");
+      setOtpRequestId("");
+      setMessage("Mobile number verified successfully.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not verify this mobile number.");
+    } finally {
       setOtpLoading(false);
-      setMessage(typeof error === "string" ? error : "Incorrect or expired OTP. Please try again.");
-    });
+    }
   };
 
   const handleCheckout = async (event: FormEvent<HTMLFormElement>) => {

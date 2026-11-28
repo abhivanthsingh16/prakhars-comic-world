@@ -68,6 +68,18 @@ export default function AdminOrdersPage() {
     finally { setBusy(""); }
   };
 
+  const updatePacking = async (order: Order, status: "Packing" | "Packed") => {
+    setBusy(field(order, "Order ID") + status); setMessage("");
+    try {
+      const response = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: field(order, "Order ID"), status }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update packing status.");
+      setMessage(`Order marked as ${status}.`);
+      await loadOrders();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update packing status."); }
+    finally { setBusy(""); }
+  };
+
   const signOut = async () => { await fetch("/api/admin/logout", { method: "POST" }); setSignedIn(false); setOrders([]); };
 
   if (!signedIn) return (
@@ -119,7 +131,7 @@ export default function AdminOrdersPage() {
                 {field(order, "Courier") && <span className="rounded-full bg-slate-800 px-3 py-1">{field(order, "Courier")}</span>}
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                {!shipmentId && status !== "Cancelled" && <button disabled={isBusy} onClick={() => perform(order, "book")} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"book" ? "Booking…" : "Book shipment + label"}</button>}
+                {status === "New" && <button disabled={isBusy} onClick={() => updatePacking(order, "Packing")} className="rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold">Mark packing</button>}{status === "Packing" && <button disabled={isBusy} onClick={() => updatePacking(order, "Packed")} className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold">Mark packed</button>}{!shipmentId && status === "Packed" && <button disabled={isBusy} onClick={() => perform(order, "book")} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"book" ? "Booking…" : "Book shipment + label"}</button>}
                 {shipmentId && !["Pickup scheduled","Picked up","Delivered","Cancelled","Cancellation Requested"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "pickup")} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"pickup" ? "Scheduling…" : "Schedule pickup"}</button>}
                 {awb && !["Picked up","Delivered","Cancelled","Cancellation Requested"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "cancel")} className="rounded-lg border border-rose-700 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-50">{busy === id+"cancel" ? "Cancelling…" : "Cancel shipment"}</button>}
                 {field(order, "Shipping Label URL") && <a href={field(order, "Shipping Label URL")} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-xs">Open label</a>}

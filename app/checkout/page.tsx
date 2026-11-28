@@ -383,6 +383,7 @@ export default function CheckoutPage() {
   
           )}
           {phoneVerified && verifiedPhone === customer.phone && (
+            <>
             <div className="mt-6">
               <p className="mb-3 font-semibold">Choose payment method</p>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -417,6 +418,7 @@ export default function CheckoutPage() {
               {loading ? "Processing..." : canCheckout ? `Pay ₹${(subtotal + shippingCharge).toFixed(2)}${method === "COD" ? " on Delivery" : " Online"}` : "Enter PIN code to calculate shipping"}
             </button>
   
+            </>
           )}
           <p className="mt-3 text-center text-xs text-slate-400">Lin and Leo · Secure checkout</p>
         </form>

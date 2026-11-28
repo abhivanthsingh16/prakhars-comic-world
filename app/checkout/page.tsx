@@ -306,12 +306,12 @@ export default function CheckoutPage() {
   const canCheckout = Boolean(phoneVerified && verifiedPhone === customer.phone && phoneVerificationProof && quote?.serviceable && quote.pincode === pincode && quote.paymentMethod === (method === "COD" ? "COD" : "Prepaid") && (method !== "COD" || quote.codAvailable));
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-950 via-blue-950 to-black pt-24 text-white">
-      <div className="mx-auto max-w-3xl px-3 pb-10 sm:px-6 sm:pb-16">
+    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-gradient-to-b from-slate-950 via-blue-950 to-black pt-24 text-white">
+      <div className="mx-auto w-full min-w-0 max-w-3xl px-3 pb-10 sm:px-6 sm:pb-16">
         <h1 className="text-4xl font-black sm:text-5xl">Checkout</h1>
         <p className="mt-3 text-slate-300">Enter your delivery details to continue.</p>
-        <form onSubmit={handleCheckout} className="mt-6 rounded-3xl border border-white/10 bg-white/5 p-3 sm:mt-8 sm:p-8">
-          <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+        <form onSubmit={handleCheckout} className="mt-6 w-full min-w-0 max-w-full rounded-3xl border border-white/10 bg-white/5 p-3 sm:mt-8 sm:p-8">
+          <section className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
             <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5 sm:py-4">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden="true">👤</span>
               <div>
@@ -319,7 +319,7 @@ export default function CheckoutPage() {
                 <p className="text-xs text-slate-400">Your order updates will be sent here</p>
               </div>
             </div>
-            <div className="space-y-3 p-4 sm:space-y-4 sm:p-5">
+            <div className="w-full min-w-0 space-y-3 p-4 sm:space-y-4 sm:p-5">
               <label className="block text-sm font-medium text-slate-300">Full name
                 <input required autoComplete="name" value={customer.name} onChange={(e) => update("name", e.target.value)} placeholder="Enter your full name" aria-label="Full name" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-3 text-white outline-none transition focus:border-yellow-400 sm:mt-2 sm:p-4" />
               </label>
@@ -333,14 +333,19 @@ export default function CheckoutPage() {
                   <div className="space-y-3">
                     {otpLoading && !otpSent && <p className="text-sm text-slate-300">Sending verification code automatically...</p>}
                     {otpSent && (
-                      <div className="flex flex-col gap-2 sm:flex-row">
+                      <div className="w-full min-w-0 space-y-2">
+                        <p role="status" className="text-sm text-emerald-300">OTP request accepted. If the SMS has not arrived, wait a moment and use “Resend OTP”.</p>
+                        <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
                         <input inputMode="numeric" maxLength={4} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Enter 4-digit OTP" aria-label="4-digit OTP" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-950/80 p-3 text-white outline-none focus:border-yellow-400" />
-                        <button type="button" disabled={otpLoading || otp.length !== 4} onClick={verifyPhoneOtp} className="rounded-xl bg-yellow-400 px-5 py-3 text-sm font-bold text-black disabled:opacity-50">{otpLoading ? "Verifying..." : "Verify OTP"}</button>
+                        <button type="button" disabled={otpLoading || otp.length !== 4} onClick={verifyPhoneOtp} className="w-full rounded-xl bg-yellow-400 px-5 py-3 text-sm font-bold text-black disabled:opacity-50 sm:w-auto">{otpLoading ? "Verifying..." : "Verify OTP"}</button>
+                        </div>
+                        <button type="button" disabled={otpLoading} onClick={() => { setOtp(""); setOtpSent(false); setAutoOtpAttemptedPhone(""); }} className="text-sm font-semibold text-yellow-300 underline disabled:opacity-50">Resend OTP</button>
                       </div>
                     )}
                     {autoOtpAttemptedPhone === customer.phone && !otpSent && !otpLoading && !phoneVerified && (
                       <button type="button" onClick={() => setAutoOtpAttemptedPhone("")} className="text-sm font-semibold text-yellow-300 underline">Try sending OTP again</button>
                     )}
+                    {message && !phoneVerified && <p role="alert" className="text-sm text-rose-300">{message}</p> }
                   </div>
                 )}
 

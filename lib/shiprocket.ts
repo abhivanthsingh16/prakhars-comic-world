@@ -108,3 +108,7 @@ export async function cancelShiprocketShipment(awb: string) {
 export async function trackShiprocketShipment(awb: string) {
   return shiprocketGet(`/courier/track/awb/${encodeURIComponent(awb)}`);
 }
+
+export async function generateShiprocketManifest(shipmentId: number) {
+  return shiprocketPost("/manifests/generate", { shipment_id: [shipmentId] });
+}

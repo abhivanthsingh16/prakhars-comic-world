@@ -353,6 +353,7 @@ export default function CheckoutPage() {
             </div>
           </section>
           )}
+          {phoneVerified && verifiedPhone === customer.phone && (
             <section className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-1.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg" aria-hidden="true">📍</span>

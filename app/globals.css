@@ -44,3 +44,26 @@ textarea,
 select {
   color-scheme: dark;
 }
+
+/* iOS Safari zooms into form controls smaller than 16px. Keep checkout fields at a readable fixed size. */
+.checkout-page input,
+.checkout-page textarea,
+.checkout-page select {
+  font-size: 16px !important;
+  color-scheme: light;
+}
+
+/* Keep checkout compact on phones while leaving the page naturally scrollable. */
+@media (max-width: 640px) {
+  .checkout-page form {
+    padding: 6px;
+  }
+  .checkout-page form > section {
+    margin-top: 8px;
+  }
+  .checkout-page form input,
+  .checkout-page form textarea {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}

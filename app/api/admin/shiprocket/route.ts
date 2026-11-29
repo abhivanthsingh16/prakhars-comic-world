@@ -52,8 +52,10 @@ export async function POST(request: NextRequest) {
       const order = await createShiprocketOrder({
         orderId: String(body.orderId), name: String(body.name), email: String(body.email), phone: String(body.phone),
         address: String(body.address), city, state, pincode,
-        quantity: Number(body.quantity), subtotal: 299 * Number(body.quantity),
-        paymentMethod: String(body.paymentMethod).toLowerCase() === "cod" ? "COD" : "Razorpay",
+        quantity: Number(body.quantity),
+        subtotal: Number(savedOrder["Book Subtotal (INR)"] || 299 * Number(body.quantity)),
+        shippingCharges: Number(savedOrder["Shipping Charge (INR)"] || 0),
+        paymentMethod: String(savedOrder["Payment Method"] || body.paymentMethod).toLowerCase() === "cod" ? "COD" : "Razorpay",
       });;
       const shipmentId = Number(order?.shipment_id || order?.shipment?.shipment_id);
       const shiprocketOrderId = Number(order?.order_id || order?.order?.order_id);

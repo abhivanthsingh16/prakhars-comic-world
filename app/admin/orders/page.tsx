@@ -137,7 +137,7 @@ export default function AdminOrdersPage() {
     const created = orderDate(o);
     const inDateRange = created && created >= fromDate && created <= toDate;
     const status = field(o, "Order Status") || "New";
-    const matchesStatus = statusFilter === "All" || status === statusFilter;
+    const matchesStatus = statusFilter === "All" || (statusFilter === "Pending packing" ? ["New", "Packing"].includes(status) && (field(o, "Payment Method").toLowerCase() === "cod" || field(o, "Payment Status").toLowerCase() === "paid") : status === statusFilter);
     const q = searchText.trim().toLowerCase();
     const matchesSearch = !q || [field(o, "Customer Name"), field(o, "Phone"), field(o, "Order ID"), field(o, "Shipping Address")].some(v => v.toLowerCase().includes(q));
     return inDateRange && matchesStatus && matchesSearch;
@@ -158,7 +158,7 @@ export default function AdminOrdersPage() {
         {overdueOrders.length > 0 && <section className="mt-5 rounded-xl border border-amber-500/60 bg-amber-950/60 p-4" role="alert">
           <p className="font-bold text-amber-200">⚠️ Packing reminder: {overdueOrders.length} order{overdueOrders.length === 1 ? "" : "s"} from before today still need packing.</p>
           <p className="mt-1 text-sm text-amber-100/90">{overdueOrders.map(o => `${field(o, "Customer Name")} (${orderDate(o)})`).join(" · ")}</p>
-          <button onClick={() => { setFromDate(""); setToDate(today); setStatusFilter("New"); setSearchText(""); }} className="mt-3 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950">Show pending orders</button>
+          <button onClick={() => { setFromDate(""); setToDate(today); setStatusFilter("Pending packing"); setSearchText(""); }} className="mt-3 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950">Show pending orders</button>
         </section>}
         {message && <p role="status" className="mt-4 rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-amber-200">{message}</p>}
         <section className="mt-5 rounded-xl border border-slate-800 bg-slate-900 p-4">
@@ -171,7 +171,7 @@ export default function AdminOrdersPage() {
             </label>
             <label className="grid min-w-36 gap-1 text-xs text-slate-400">Order status
               <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
-                {["All", "New", "Packing", "Packed", "Shipment booked", "Pickup scheduled", "Delivered", "Cancelled"].map(s => <option key={s}>{s}</option>)}
+                {["All", "Pending packing", "New", "Packing", "Packed", "Shipment booked", "Pickup scheduled", "Delivered", "Cancelled"].map(s => <option key={s}>{s}</option>)}
               </select>
             </label>
             <label className="grid min-w-48 flex-1 gap-1 text-xs text-slate-400">Search customer / phone / order

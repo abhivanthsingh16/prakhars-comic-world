@@ -51,7 +51,7 @@ export function shiprocketPost(path: string, body: unknown) {
 
 export async function createShiprocketOrder(input: {
   orderId: string; name: string; email: string; phone: string; address: string;
-  city: string; state: string; pincode: string; quantity: number; subtotal: number;
+  city: string; state: string; pincode: string; quantity: number; subtotal: number; shippingCharges: number;
   paymentMethod: "COD" | "Razorpay";
 }) {
   const nameParts = input.name.trim().split(/\\s+/);
@@ -79,6 +79,7 @@ export async function createShiprocketOrder(input: {
     }],
     payment_method: input.paymentMethod === "COD" ? "COD" : "Prepaid",
     sub_total: input.subtotal,
+    shipping_charges: input.shippingCharges,
     length: 25,
     breadth: 15,
     height: Math.max(1, input.quantity),

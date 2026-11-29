@@ -45,7 +45,8 @@ export default function AdminOrdersPage() {
 
   const perform = async (order: Order, action: "book" | "pickup" | "cancel" | "retry_awb") => {
     const id = field(order, "Order ID");
-    if (action === "cancel" && !window.confirm("Request cancellation of this Shiprocket shipment? This does not refund the customer.")) return;\n    if (action === "retry_awb" && !window.confirm("Retry AWB assignment on the existing Shiprocket shipment using the cheapest currently eligible courier? No new shipment will be created and pickup will not be scheduled.")) return;
+    if (action === "cancel" && !window.confirm("Request cancellation of this Shiprocket shipment? This does not refund the customer.")) return;
+    if (action === "retry_awb" && !window.confirm("Retry AWB assignment on the existing Shiprocket shipment using the cheapest currently eligible courier? No new shipment will be created and pickup will not be scheduled.")) return;
     if (action === "pickup" && !window.confirm("Schedule courier pickup now? Only continue if the parcel is packed and labelled.")) return;
     setBusy(id + action); setMessage("");
     try {
@@ -66,7 +67,8 @@ export default function AdminOrdersPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Shiprocket action failed.");
       if ((action === "book" || action === "retry_awb") && data.labelUrl) window.open(data.labelUrl, "_blank", "noopener,noreferrer");
-      setDiagnostic(action === "retry_awb" || (action === "book" && data.awbDiagnostic) ? { ...data, action } : null);\n      setMessage(action === "book" ? (data.warning || "Shipment booked. Pickup has NOT been scheduled.") : action === "retry_awb" ? (data.awbAssigned ? `AWB assigned successfully: ${data.awb} (${data.courier}).` : data.warning || "AWB assignment did not succeed.") : action === "pickup" ? "Pickup request sent to Shiprocket." : "Cancellation request sent. Check Shiprocket for final confirmation.");
+      setDiagnostic(action === "retry_awb" || (action === "book" && data.awbDiagnostic) ? { ...data, action } : null);
+      setMessage(action === "book" ? (data.warning || "Shipment booked. Pickup has NOT been scheduled.") : action === "retry_awb" ? (data.awbAssigned ? `AWB assigned successfully: ${data.awb} (${data.courier}).` : data.warning || "AWB assignment did not succeed.") : action === "pickup" ? "Pickup request sent to Shiprocket." : "Cancellation request sent. Check Shiprocket for final confirmation.");
       await loadOrders();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Shiprocket action failed."); }
     finally { setBusy(""); }
@@ -160,7 +162,8 @@ export default function AdminOrdersPage() {
           })}
         </div>
         {diagnostic && <section className="mt-4 rounded-xl border border-cyan-800 bg-slate-900 p-4 text-sm">
-          <h2 className="font-bold text-cyan-200">{diagnostic.action === "retry_awb" || diagnostic.awbDiagnostic ? "Shiprocket AWB assignment diagnostic" : "Shiprocket courier availability check"}</h2>\n          {(diagnostic.action === "retry_awb" || diagnostic.awbDiagnostic) && <><p className="mt-2 text-slate-300">Selected courier: {diagnostic.selectedCourier?.name || diagnostic.awbDiagnostic?.selectedCourier?.name || "Not returned"} · Quoted rate: ₹{diagnostic.quotedRate ?? diagnostic.awbDiagnostic?.selectedCourier?.quotedRate ?? "—"} · Shipment ID: {diagnostic.shipmentId ?? diagnostic.awbDiagnostic?.shipmentId ?? "—"}</p><p className="mt-2 text-amber-200">{diagnostic.warning || (diagnostic.awbAssigned ? "AWB assigned." : "AWB not assigned.")}</p><pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950 p-3 text-xs text-slate-300">{JSON.stringify(diagnostic.awbDiagnostic ?? diagnostic, null, 2)}</pre></>}
+          <h2 className="font-bold text-cyan-200">{diagnostic.action === "retry_awb" || diagnostic.awbDiagnostic ? "Shiprocket AWB assignment diagnostic" : "Shiprocket courier availability check"}</h2>
+          {(diagnostic.action === "retry_awb" || diagnostic.awbDiagnostic) && <><p className="mt-2 text-slate-300">Selected courier: {diagnostic.selectedCourier?.name || diagnostic.awbDiagnostic?.selectedCourier?.name || "Not returned"} · Quoted rate: ₹{diagnostic.quotedRate ?? diagnostic.awbDiagnostic?.selectedCourier?.quotedRate ?? "—"} · Shipment ID: {diagnostic.shipmentId ?? diagnostic.awbDiagnostic?.shipmentId ?? "—"}</p><p className="mt-2 text-amber-200">{diagnostic.warning || (diagnostic.awbAssigned ? "AWB assigned." : "AWB not assigned.")}</p><pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950 p-3 text-xs text-slate-300">{JSON.stringify(diagnostic.awbDiagnostic ?? diagnostic, null, 2)}</pre></>}
           <p className="mt-2 text-slate-300">Pickup PIN {diagnostic.pickupPincode} · Delivery PIN {diagnostic.deliveryPincode} · {diagnostic.paymentMethod} · {diagnostic.parcel?.weightKg} kg · {diagnostic.parcel?.lengthCm} × {diagnostic.parcel?.breadthCm} × {diagnostic.parcel?.heightCm} cm</p>
           <p className="mt-2">{diagnostic.message} ({diagnostic.courierCount} options)</p>
           {diagnostic.couriers?.map((c: any) => <p key={c.courierId} className="mt-2 border-t border-slate-700 pt-2">{c.courierName} · ID {c.courierId} · ₹{c.rate} · COD {c.cod ? "Yes" : "No"} · {c.etd || "ETA unavailable"}</p>)}

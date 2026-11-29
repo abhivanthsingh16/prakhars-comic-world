@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       const pincode = String(savedOrder["Delivery PIN"] || "").trim() || String(body.pincode || "").trim();
       const quantity = Number(savedOrder["Quantity"] || 1);
       const paymentMethod = String(savedOrder["Payment Method"] || "").toLowerCase() === "cod" ? "COD" : "Prepaid";
-      if (!/^\\d{6}$/.test(pincode) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) throw new Error("Saved delivery PIN or quantity is invalid.");
+      if (!/^\d{6}$/.test(pincode) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) throw new Error("Saved delivery PIN or quantity is invalid.");
       const params = new URLSearchParams({
         pickup_postcode: "263139", delivery_postcode: pincode,
         cod: paymentMethod === "COD" ? "1" : "0",

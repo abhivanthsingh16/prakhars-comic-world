@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/admin-auth";
-import { assignShiprocketAwb, cancelShiprocketShipment, createShiprocketOrder, generateShiprocketLabel, generateShiprocketManifest, requestShiprocketPickup } from "@/lib/shiprocket";
+import { assignShiprocketAwb, cancelShiprocketShipment, createShiprocketOrder, generateShiprocketLabel, generateShiprocketManifest, requestShiprocketPickup, shiprocketGet } from "@/lib/shiprocket";
 
 export const runtime = "nodejs";
 async function updateSheet(values: Record<string, unknown>) {
@@ -16,6 +16,36 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const action = String(body.action || "");
+    if (action === "check_serviceability") {
+      const pincode = String(body.pincode || "").trim();
+      const quantity = Number(body.quantity || 1);
+      const paymentMethod = String(body.paymentMethod || "").toLowerCase() === "cod" ? "COD" : "Prepaid";
+      if (!/^\\d{6}$/.test(pincode) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+        return NextResponse.json({ error: "A valid delivery PIN and quantity are required." }, { status: 400 });
+      }
+      const params = new URLSearchParams({
+        pickup_postcode: "263139", delivery_postcode: pincode,
+        cod: paymentMethod === "COD" ? "1" : "0",
+        weight: (0.2 * quantity).toFixed(2), length: "25", breadth: "15",
+        height: String(Math.max(1, quantity)), declared_value: String(299 * quantity),
+      });
+      const result = await shiprocketGet(`/courier/serviceability/?${params.toString()}`);
+      const available = Array.isArray(result?.data?.available_courier_companies) ? result.data.available_courier_companies : [];
+      const couriers = available.map((c: Record<string, unknown>) => ({
+        courierId: Number(c.courier_company_id || 0),
+        courierName: String(c.courier_name || "Unknown courier"),
+        rate: Number(c.rate ?? c.freight_charge ?? 0),
+        cod: c.cod === true || c.cod === 1 || c.cod === "1",
+        etd: String(c.etd || c.estimated_delivery_days || ""),
+        rating: c.rating ?? null,
+      }));
+      return NextResponse.json({
+        ok: true, pickupPincode: "263139", deliveryPincode: pincode, paymentMethod,
+        parcel: { weightKg: 0.2 * quantity, lengthCm: 25, breadthCm: 15, heightCm: Math.max(1, quantity) },
+        courierCount: couriers.length, couriers, rawStatus: result?.status ?? null,
+        message: couriers.length ? "Courier options returned by Shiprocket." : "Shiprocket returned no available courier for these details.",
+      });
+    }
     if (action === "book") {
       const sheetUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
       const sheetSecret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET;

@@ -79,28 +79,62 @@ export async function POST(request: NextRequest) {
       if (!city || !state) {
         throw new Error("The delivery city/state could not be determined from this order's PIN code. Update the customer address before booking.");
       }
-      const order = await createShiprocketOrder({
-        orderId: String(body.orderId), name: String(body.name), email: String(body.email), phone: String(body.phone),
-        address: String(body.address), city, state, pincode,
-        quantity: Number(body.quantity),
-        subtotal: Number(savedOrder["Book Subtotal (INR)"] || 299 * Number(body.quantity)),
-        shippingCharges: Number(savedOrder["Shipping Charge (INR)"] || 0),
-        paymentMethod: String(savedOrder["Payment Method"] || body.paymentMethod).toLowerCase() === "cod" ? "COD" : "Razorpay",
-      });;
-      const shipmentId = Number(order?.shipment_id || order?.shipment?.shipment_id);
-      const shiprocketOrderId = Number(order?.order_id || order?.order?.order_id);
-      if (!shipmentId) throw new Error(order?.message || "Shiprocket created no shipment ID. Check the Shiprocket response in your account.");
-      const awbResult = await assignShiprocketAwb(shipmentId);
+      const quantity = Number(body.quantity);
+      const paymentMethod = String(savedOrder["Payment Method"] || body.paymentMethod).toLowerCase() === "cod" ? "COD" : "Razorpay";
+      const serviceParams = new URLSearchParams({
+        pickup_postcode: "263139", delivery_postcode: pincode,
+        cod: paymentMethod === "COD" ? "1" : "0",
+        weight: (0.2 * quantity).toFixed(2), length: "25", breadth: "15",
+        height: String(Math.max(1, quantity)),
+        declared_value: String(Number(savedOrder["Book Subtotal (INR)"] || 299 * quantity)),
+      });
+      const serviceability = await shiprocketGet(`/courier/serviceability/?${serviceParams.toString()}`);
+      const options = Array.isArray(serviceability?.data?.available_courier_companies) ? serviceability.data.available_courier_companies : [];
+      const eligible = options
+        .filter((c: Record<string, unknown>) => Number(c.courier_company_id) > 0 &&
+          Number.isFinite(Number(c.rate ?? c.freight_charge)) &&
+          (paymentMethod !== "COD" || c.cod === true || c.cod === 1 || c.cod === "1"))
+        .sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
+          Number(a.rate ?? a.freight_charge) - Number(b.rate ?? b.freight_charge));
+      if (!eligible.length) throw new Error(paymentMethod === "COD"
+        ? "Shiprocket has no courier available for this PIN and parcel that supports COD."
+        : "Shiprocket has no courier available for this PIN and parcel.");
+      const selectedCourier = eligible[0];
+      const courierId = Number(selectedCourier.courier_company_id);
+      const courierName = String(selectedCourier.courier_name || "Selected courier");
+      const quotedRate = Number(selectedCourier.rate ?? selectedCourier.freight_charge);
+
+      // Reuse an existing shipment if its AWB assignment previously failed.
+      // This prevents creating duplicate Shiprocket shipments on a retry.
+      let shipmentId = Number(savedOrder["Shiprocket Shipment ID"] || 0);
+      let shiprocketOrderId = Number(savedOrder["Shiprocket Order ID"] || 0);
+      const existingAwb = String(savedOrder["AWB"] || "").trim();
+      if (existingAwb) throw new Error(`This order already has AWB ${existingAwb}. Refresh the dashboard instead of booking another shipment.`);
+      if (!shipmentId) {
+        const order = await createShiprocketOrder({
+          orderId: String(body.orderId), name: String(body.name), email: String(body.email), phone: String(body.phone),
+          address: String(body.address), city, state, pincode,
+          quantity,
+          subtotal: Number(savedOrder["Book Subtotal (INR)"] || 299 * quantity),
+          shippingCharges: Number(savedOrder["Shipping Charge (INR)"] || 0),
+          paymentMethod,
+        });
+        shipmentId = Number(order?.shipment_id || order?.shipment?.shipment_id);
+        shiprocketOrderId = Number(order?.order_id || order?.order?.order_id);
+        if (!shipmentId) throw new Error(order?.message || "Shiprocket created no shipment ID. Check the Shiprocket response in your account.");
+        await updateSheet({ orderId: body.orderId, shiprocketOrderId, shipmentId, courier: courierName, shipmentStatus: "Shipment created; AWB pending", orderStatus: "Shipment booked" });
+      }
+      const awbResult = await assignShiprocketAwb(shipmentId, courierId);
       const awb = String(awbResult?.response?.data?.awb_code || awbResult?.awb_code || "");
       const courier = String(awbResult?.response?.data?.courier_name || awbResult?.courier_name || "");
       if (!awb) {
-        await updateSheet({ orderId: body.orderId, shiprocketOrderId, shipmentId, shipmentStatus: "Shipment created; AWB pending", orderStatus: "Shipment booked" });
-        return NextResponse.json({ ok: true, shipmentId, shiprocketOrderId, warning: "Shipment created, but AWB assignment needs attention. Pickup has not been scheduled.", awbDiagnostic: awbResult });
+        await updateSheet({ orderId: body.orderId, shiprocketOrderId, shipmentId, courier: courierName, shipmentStatus: "Shipment created; AWB pending", orderStatus: "Shipment booked" });
+        return NextResponse.json({ ok: true, shipmentId, shiprocketOrderId, selectedCourier: courierName, quotedRate, warning: "Shipment exists, but AWB assignment is still pending. You can retry assignment without creating another shipment. Pickup has not been scheduled.", awbDiagnostic: awbResult });
       }
       const labelResult = await generateShiprocketLabel(shipmentId);
       const labelUrl = String(labelResult?.label_url || labelResult?.response?.label_url || "");
-      await updateSheet({ orderId: body.orderId, shiprocketOrderId, shipmentId, awb, courier, labelUrl, shipmentStatus: "AWB assigned", orderStatus: "Shipment booked", trackingUrl: `https://www.shiprocket.in/shipment-tracking/${awb}` });
-      return NextResponse.json({ ok: true, shipmentId, shiprocketOrderId, awb, courier, labelUrl, pickupScheduled: false });
+      await updateSheet({ orderId: body.orderId, shiprocketOrderId, shipmentId, awb, courier: courier || courierName, labelUrl, shipmentStatus: "AWB assigned", orderStatus: "Shipment booked", trackingUrl: `https://www.shiprocket.in/shipment-tracking/${awb}` });
+      return NextResponse.json({ ok: true, shipmentId, shiprocketOrderId, awb, courier: courier || courierName, quotedRate, selectedCourier: courierName, labelUrl, pickupScheduled: false });
     }
     if (action === "pickup") {
       const shipmentId = Number(body.shipmentId);

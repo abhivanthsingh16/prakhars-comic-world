@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       const courier = String(awbResult?.response?.data?.courier_name || awbResult?.courier_name || "");
       if (!awb) {
         await updateSheet({ orderId: body.orderId, shiprocketOrderId, shipmentId, shipmentStatus: "Shipment created; AWB pending", orderStatus: "Shipment booked" });
-        return NextResponse.json({ ok: true, shipmentId, shiprocketOrderId, warning: "Shipment created, but AWB assignment needs attention. Pickup has not been scheduled." });
+        return NextResponse.json({ ok: true, shipmentId, shiprocketOrderId, warning: "Shipment created, but AWB assignment needs attention. Pickup has not been scheduled.", awbDiagnostic: awbResult });
       }
       const labelResult = await generateShiprocketLabel(shipmentId);
       const labelUrl = String(labelResult?.label_url || labelResult?.response?.label_url || "");

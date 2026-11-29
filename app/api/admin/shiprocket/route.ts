@@ -26,10 +26,11 @@ export async function POST(request: NextRequest) {
       if (!listResponse.ok || !listData.ok || !savedOrder) throw new Error("Could not verify this order in the order register.");
       if (String(savedOrder["Order Status"]) !== "Packed") throw new Error("Mark this order as Packed in the dashboard before booking its shipment.");
 
-      const required = ["orderId", "name", "email", "phone", "address", "city", "state", "pincode"];
+      const required = ["orderId", "name", "email", "phone", "address", "pincode"];
       if (required.some(k => typeof body[k] !== "string" || !body[k].trim()) ||
+          !/^\d{6}$/.test(String(body.pincode).trim()) ||
           !Number.isInteger(Number(body.quantity)) || Number(body.quantity) < 1 || Number(body.quantity) > 10) {
-        return NextResponse.json({ error: "The order is missing required delivery details." }, { status: 400 });
+        return NextResponse.json({ error: "The order is missing required delivery details. Check customer name, email, phone, address, six-digit PIN and quantity." }, { status: 400 });
       }
       let city = String(body.city || "").trim();
       let state = String(body.state || "").trim();

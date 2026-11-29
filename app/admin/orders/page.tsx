@@ -5,6 +5,13 @@ import { useCallback, useEffect, useState } from "react";
 type Order = Record<string, string | number | boolean | null | undefined>;
 const field = (o: Order, name: string) => String(o[name] ?? "");
 const money = (v: unknown) => `₹${Number(v || 0).toFixed(2)}`;
+const indiaDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+const dateOffset = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return indiaDate(d); };
+const orderDate = (o: Order) => {
+  const raw = field(o, "Created At");
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? "" : indiaDate(parsed);
+};
 
 export default function AdminOrdersPage() {
   const [password, setPassword] = useState("");
@@ -14,6 +21,10 @@ export default function AdminOrdersPage() {
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [diagnostic, setDiagnostic] = useState<Record<string, any> | null>(null);
+  const [fromDate, setFromDate] = useState(() => dateOffset(-1));
+  const [toDate, setToDate] = useState(() => dateOffset(0));
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [searchText, setSearchText] = useState("");
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -116,6 +127,21 @@ export default function AdminOrdersPage() {
 
   const newOrders = orders.filter(o => field(o, "Order Status") === "New").length;
   const booked = orders.filter(o => field(o, "Shiprocket Shipment ID")).length;
+  const today = dateOffset(0);
+  const overdueOrders = orders.filter(o => {
+    const status = field(o, "Order Status");
+    const paymentReady = field(o, "Payment Method").toLowerCase() === "cod" || field(o, "Payment Status").toLowerCase() === "paid";
+    return orderDate(o) !== "" && orderDate(o) < today && ["New", "Packing"].includes(status) && paymentReady;
+  });
+  const visibleOrders = orders.filter(o => {
+    const created = orderDate(o);
+    const inDateRange = created && created >= fromDate && created <= toDate;
+    const status = field(o, "Order Status") || "New";
+    const matchesStatus = statusFilter === "All" || status === statusFilter;
+    const q = searchText.trim().toLowerCase();
+    const matchesSearch = !q || [field(o, "Customer Name"), field(o, "Phone"), field(o, "Order ID"), field(o, "Shipping Address")].some(v => v.toLowerCase().includes(q));
+    return inDateRange && matchesStatus && matchesSearch;
+  });
 
   return (
     <main className="min-h-screen bg-slate-950 px-3 pb-12 pt-24 text-white sm:px-6">
@@ -129,11 +155,37 @@ export default function AdminOrdersPage() {
           <div className="rounded-xl bg-slate-900 p-3"><p className="text-xs text-slate-400">New orders</p><p className="mt-1 text-2xl font-bold">{newOrders}</p></div>
           <div className="rounded-xl bg-slate-900 p-3"><p className="text-xs text-slate-400">Shipment booked</p><p className="mt-1 text-2xl font-bold">{booked}</p></div>
         </div>
+        {overdueOrders.length > 0 && <section className="mt-5 rounded-xl border border-amber-500/60 bg-amber-950/60 p-4" role="alert">
+          <p className="font-bold text-amber-200">⚠️ Packing reminder: {overdueOrders.length} order{overdueOrders.length === 1 ? "" : "s"} from before today still need packing.</p>
+          <p className="mt-1 text-sm text-amber-100/90">{overdueOrders.map(o => `${field(o, "Customer Name")} (${orderDate(o)})`).join(" · ")}</p>
+          <button onClick={() => { setFromDate(""); setToDate(today); setStatusFilter("New"); setSearchText(""); }} className="mt-3 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950">Show pending orders</button>
+        </section>}
         {message && <p role="status" className="mt-4 rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-amber-200">{message}</p>}
+        <section className="mt-5 rounded-xl border border-slate-800 bg-slate-900 p-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-xs text-slate-400">From date
+              <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            </label>
+            <label className="grid gap-1 text-xs text-slate-400">To date
+              <input type="date" value={toDate} onChange={e => setToDate(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            </label>
+            <label className="grid min-w-36 gap-1 text-xs text-slate-400">Order status
+              <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+                {["All", "New", "Packing", "Packed", "Shipment booked", "Pickup scheduled", "Delivered", "Cancelled"].map(s => <option key={s}>{s}</option>)}
+              </select>
+            </label>
+            <label className="grid min-w-48 flex-1 gap-1 text-xs text-slate-400">Search customer / phone / order
+              <input value={searchText} onChange={e => setSearchText(e.target.value)} placeholder="Search orders…" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            </label>
+            <button onClick={() => { setFromDate(dateOffset(-1)); setToDate(today); setStatusFilter("All"); setSearchText(""); }} className="rounded-lg border border-slate-600 px-3 py-2 text-sm">Yesterday + today</button>
+            <button onClick={() => { setFromDate(""); setToDate(today); }} className="rounded-lg border border-slate-600 px-3 py-2 text-sm">All dates</button>
+          </div>
+          <p className="mt-3 text-xs text-slate-400">Showing {visibleOrders.length} of {orders.length} orders · Default view: yesterday and today (India time).</p>
+        </section>
         <div className="mt-5 space-y-3">
           {loading && <p className="text-slate-400">Loading orders…</p>}
-          {!loading && orders.length === 0 && <p className="rounded-xl bg-slate-900 p-5 text-slate-400">No orders found.</p>}
-          {orders.map((order, index) => {
+          {!loading && visibleOrders.length === 0 && <p className="rounded-xl bg-slate-900 p-5 text-slate-400">No orders match these filters.</p>}
+          {visibleOrders.map((order, index) => {
             const id = field(order, "Order ID");
             const shipmentId = field(order, "Shiprocket Shipment ID");
             const awb = field(order, "AWB");

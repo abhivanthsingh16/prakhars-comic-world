@@ -50,9 +50,12 @@ export default function AdminOrdersPage() {
     try {
       const parts = field(order, "Shipping Address").split(",").map(s => s.trim()).filter(Boolean);
       const pincode = field(order, "Delivery PIN") || parts[parts.length - 1] || "";
-      const state = parts.length >= 3 ? parts[parts.length - 2] : "";
-      const city = parts.length >= 4 ? parts[parts.length - 3] : "";
-      const street = parts.length >= 4 ? parts.slice(0, -3).join(", ") : field(order, "Shipping Address");
+      // Only split a full legacy address when it clearly includes street, city, state and PIN.
+      // Otherwise send the complete address and let the API resolve city/state from the PIN.
+      const hasFullAddress = parts.length >= 4 && /^\\d{6}$/.test(parts[parts.length - 1]);
+      const state = hasFullAddress ? parts[parts.length - 2] : "";
+      const city = hasFullAddress ? parts[parts.length - 3] : "";
+      const street = hasFullAddress ? parts.slice(0, -3).join(", ") : field(order, "Shipping Address");
       const payload: Record<string, unknown> = { action, orderId: id, shipmentId: Number(field(order, "Shiprocket Shipment ID")), awb: field(order, "AWB") };
       if (action === "book") Object.assign(payload, {
         name: field(order, "Customer Name"), email: field(order, "Email"), phone: field(order, "Phone"),

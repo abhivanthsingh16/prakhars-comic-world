@@ -65,7 +65,7 @@ export default function AdminOrdersPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Shiprocket action failed.");
       if (action === "book" && data.labelUrl) window.open(data.labelUrl, "_blank", "noopener,noreferrer");
-      setMessage(action === "book" ? (data.warning || "Shipment booked. Pickup has NOT been scheduled.") : action === "pickup" ? "Pickup request sent to Shiprocket." : "Cancellation request sent. Check Shiprocket for final confirmation.");
+      setMessage(action === "book" ? (data.warning ? data.warning + (data.awbDiagnostic ? " Shiprocket response: " + JSON.stringify(data.awbDiagnostic) : "") : "Shipment booked. Pickup has NOT been scheduled.") : action === "pickup" ? "Pickup request sent to Shiprocket." : "Cancellation request sent. Check Shiprocket for final confirmation.");
       await loadOrders();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Shiprocket action failed."); }
     finally { setBusy(""); }

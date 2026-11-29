@@ -13,6 +13,7 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+  const [diagnostic, setDiagnostic] = useState<Record<string, any> | null>(null);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -68,6 +69,20 @@ export default function AdminOrdersPage() {
       setMessage(action === "book" ? (data.warning ? data.warning + (data.awbDiagnostic ? " Shiprocket response: " + JSON.stringify(data.awbDiagnostic) : "") : "Shipment booked. Pickup has NOT been scheduled.") : action === "pickup" ? "Pickup request sent to Shiprocket." : "Cancellation request sent. Check Shiprocket for final confirmation.");
       await loadOrders();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Shiprocket action failed."); }
+    finally { setBusy(""); }
+  };
+
+  const checkCourier = async (order: Order) => {
+    const id = field(order, "Order ID");
+    const parts = field(order, "Shipping Address").split(",").map(s => s.trim()).filter(Boolean);
+    const pincode = field(order, "Delivery PIN") || parts[parts.length - 1] || "";
+    setBusy(id + "diagnostic"); setMessage(""); setDiagnostic(null);
+    try {
+      const response = await fetch("/api/admin/shiprocket", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check_serviceability", pincode, quantity: Number(field(order, "Quantity")), paymentMethod: field(order, "Payment Method") }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not check courier availability.");
+      setDiagnostic(data); setMessage(data.message || "Courier check completed.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Courier check failed."); }
     finally { setBusy(""); }
   };
 
@@ -134,7 +149,7 @@ export default function AdminOrdersPage() {
                 {field(order, "Courier") && <span className="rounded-full bg-slate-800 px-3 py-1">{field(order, "Courier")}</span>}
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                {status === "New" && (field(order, "Payment Method").toLowerCase() === "cod" || field(order, "Payment Status").toLowerCase() === "paid") && <button disabled={isBusy} onClick={() => updatePacking(order, "Packing")} className="rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold">Mark packing</button>}{status === "Packing" && <button disabled={isBusy} onClick={() => updatePacking(order, "Packed")} className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold">Mark packed</button>}{!shipmentId && status === "Packed" && <button disabled={isBusy} onClick={() => perform(order, "book")} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"book" ? "Booking…" : "Book shipment + label"}</button>}
+                {status === "New" && (field(order, "Payment Method").toLowerCase() === "cod" || field(order, "Payment Status").toLowerCase() === "paid") && <button disabled={isBusy} onClick={() => updatePacking(order, "Packing")} className="rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold">Mark packing</button>}{status === "Packing" && <button disabled={isBusy} onClick={() => updatePacking(order, "Packed")} className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold">Mark packed</button>}{!shipmentId && status === "Packed" && <><button disabled={isBusy} onClick={() => checkCourier(order)} className="rounded-lg border border-cyan-700 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"diagnostic" ? "Checking…" : "Check courier availability"}</button><button disabled={isBusy} onClick={() => perform(order, "book")} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"book" ? "Booking…" : "Book shipment + label"}</button></>}
                 {shipmentId && awb && !["Pickup scheduled","Picked up","Delivered","Cancelled","Cancellation Requested"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "pickup")} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold disabled:opacity-50">{busy === id+"pickup" ? "Scheduling…" : "Schedule pickup"}</button>}{shipmentId && !awb && <p className="rounded-lg bg-amber-950 px-3 py-2 text-xs text-amber-200">AWB not assigned yet. Do not schedule pickup; check Shiprocket courier assignment.</p>}
                 {awb && !["Picked up","Delivered","Cancelled","Cancellation Requested"].includes(status) && <button disabled={isBusy} onClick={() => perform(order, "cancel")} className="rounded-lg border border-rose-700 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-50">{busy === id+"cancel" ? "Cancelling…" : "Cancel shipment"}</button>}
                 {field(order, "Shipping Label URL") && <a href={field(order, "Shipping Label URL")} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-xs">Open label</a>}
@@ -144,6 +159,12 @@ export default function AdminOrdersPage() {
             </article>;
           })}
         </div>
+        {diagnostic && <section className="mt-4 rounded-xl border border-cyan-800 bg-slate-900 p-4 text-sm">
+          <h2 className="font-bold text-cyan-200">Shiprocket courier availability check</h2>
+          <p className="mt-2 text-slate-300">Pickup PIN {diagnostic.pickupPincode} · Delivery PIN {diagnostic.deliveryPincode} · {diagnostic.paymentMethod} · {diagnostic.parcel?.weightKg} kg · {diagnostic.parcel?.lengthCm} × {diagnostic.parcel?.breadthCm} × {diagnostic.parcel?.heightCm} cm</p>
+          <p className="mt-2">{diagnostic.message} ({diagnostic.courierCount} options)</p>
+          {diagnostic.couriers?.map((c: any) => <p key={c.courierId} className="mt-2 border-t border-slate-700 pt-2">{c.courierName} · ID {c.courierId} · ₹{c.rate} · COD {c.cod ? "Yes" : "No"} · {c.etd || "ETA unavailable"}</p>)}
+        </section>}
       </div>
     </main>
   );

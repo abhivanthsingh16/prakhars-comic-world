@@ -31,12 +31,29 @@ export async function POST(request: NextRequest) {
           !Number.isInteger(Number(body.quantity)) || Number(body.quantity) < 1 || Number(body.quantity) > 10) {
         return NextResponse.json({ error: "The order is missing required delivery details." }, { status: 400 });
       }
+      let city = String(body.city || "").trim();
+      let state = String(body.state || "").trim();
+      const pincode = String(body.pincode || "").trim();
+      // Older orders may contain only street/area in Shipping Address. Resolve
+      // missing city/state from the six-digit PIN instead of guessing from commas.
+      if ((!city || !state) && /^\d{6}$/.test(pincode)) {
+        const pinResponse = await fetch(`https://api.postalpincode.in/pincode/${pincode}`, { cache: "no-store" });
+        const pinData = await pinResponse.json();
+        const office = pinData?.[0]?.Status === "Success" ? pinData?.[0]?.PostOffice?.[0] : null;
+        if (office?.District && office?.State) {
+          city = city || String(office.District);
+          state = state || String(office.State);
+        }
+      }
+      if (!city || !state) {
+        throw new Error("The delivery city/state could not be determined from this order's PIN code. Update the customer address before booking.");
+      }
       const order = await createShiprocketOrder({
         orderId: String(body.orderId), name: String(body.name), email: String(body.email), phone: String(body.phone),
-        address: String(body.address), city: String(body.city), state: String(body.state), pincode: String(body.pincode),
+        address: String(body.address), city, state, pincode,
         quantity: Number(body.quantity), subtotal: 299 * Number(body.quantity),
         paymentMethod: String(body.paymentMethod).toLowerCase() === "cod" ? "COD" : "Razorpay",
-      });
+      });;
       const shipmentId = Number(order?.shipment_id || order?.shipment?.shipment_id);
       const shiprocketOrderId = Number(order?.order_id || order?.order?.order_id);
       if (!shipmentId) throw new Error(order?.message || "Shiprocket created no shipment ID. Check the Shiprocket response in your account.");

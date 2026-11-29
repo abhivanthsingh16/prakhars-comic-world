@@ -35,7 +35,7 @@ async function request(path: string, method: "GET" | "POST", body?: unknown) {
   let data: any = null;
   try { data = raw ? JSON.parse(raw) : null; } catch { data = { message: raw }; }
   if (!response.ok) {
-    const message = data?.message || data?.errors && JSON.stringify(data.errors) || `Shiprocket request failed (${response.status}).`;
+    const message = `Shiprocket HTTP ${response.status}: ${JSON.stringify(data)}`;
     throw new Error(message);
   }
   return data;

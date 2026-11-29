@@ -46,6 +46,59 @@ export async function POST(request: NextRequest) {
         message: couriers.length ? "Courier options returned by Shiprocket." : "Shiprocket returned no available courier for these details.",
       });
     }
+    if (action === "retry_awb") {
+      const sheetUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
+      const sheetSecret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET;
+      if (!sheetUrl || !sheetSecret) throw new Error("Order register is not configured.");
+      const listResponse = await fetch(sheetUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "orders_list", secret: sheetSecret }), cache: "no-store" });
+      const listData = await listResponse.json();
+      const savedOrder = (listData.orders || []).find((o: Record<string, unknown>) => String(o["Order ID"]) === String(body.orderId));
+      if (!listResponse.ok || !listData.ok || !savedOrder) throw new Error("Could not verify this order in the order register.");
+      const shipmentId = Number(savedOrder["Shiprocket Shipment ID"] || 0);
+      if (!Number.isInteger(shipmentId) || shipmentId <= 0) throw new Error("This order has no existing Shiprocket shipment to retry.");
+      if (String(savedOrder["AWB"] || "").trim()) throw new Error("This shipment already has an AWB. Refresh the dashboard.");
+      const pincode = String(savedOrder["Delivery PIN"] || "").trim() || String(body.pincode || "").trim();
+      const quantity = Number(savedOrder["Quantity"] || 1);
+      const paymentMethod = String(savedOrder["Payment Method"] || "").toLowerCase() === "cod" ? "COD" : "Prepaid";
+      if (!/^\\d{6}$/.test(pincode) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) throw new Error("Saved delivery PIN or quantity is invalid.");
+      const params = new URLSearchParams({
+        pickup_postcode: "263139", delivery_postcode: pincode,
+        cod: paymentMethod === "COD" ? "1" : "0",
+        weight: (0.2 * quantity).toFixed(2), length: "25", breadth: "15",
+        height: String(Math.max(1, quantity)),
+        declared_value: String(Number(savedOrder["Book Subtotal (INR)"] || 299 * quantity)),
+      });
+      const serviceability = await shiprocketGet(`/courier/serviceability/?${params.toString()}`);
+      const options = Array.isArray(serviceability?.data?.available_courier_companies) ? serviceability.data.available_courier_companies : [];
+      const eligible = options.filter((c: Record<string, unknown>) =>
+        Number(c.courier_company_id) > 0 &&
+        Number.isFinite(Number(c.rate ?? c.freight_charge)) &&
+        (paymentMethod !== "COD" || c.cod === true || c.cod === 1 || c.cod === "1")
+      ).sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
+        Number(a.rate ?? a.freight_charge) - Number(b.rate ?? b.freight_charge));
+      if (!eligible.length) throw new Error("No eligible courier is currently available for this shipment and payment method.");
+      const selected = eligible[0];
+      const courierId = Number(selected.courier_company_id);
+      const courierName = String(selected.courier_name || "Cheapest available courier");
+      const quotedRate = Number(selected.rate ?? selected.freight_charge);
+      const awbResult = await assignShiprocketAwb(shipmentId, courierId);
+      const awbData = awbResult?.response?.data || awbResult?.data || awbResult?.response || awbResult;
+      const awb = String(awbData?.awb_code || awbData?.awb || awbResult?.awb_code || "").trim();
+      const assignedCourier = String(awbData?.courier_name || awbResult?.courier_name || courierName);
+      if (!awb) {
+        const diagnostic = {
+          httpResult: awbResult,
+          selectedCourier: { id: courierId, name: courierName, quotedRate },
+          shipmentId,
+        };
+        await updateSheet({ orderId: body.orderId, shipmentId, courier: courierName, shipmentStatus: "AWB assignment failed; retry available", orderStatus: "Shipment booked" });
+        return NextResponse.json({ ok: true, awbAssigned: false, warning: "Shiprocket did not return an AWB. No pickup has been scheduled.", awbDiagnostic: diagnostic });
+      }
+      const labelResult = await generateShiprocketLabel(shipmentId);
+      const labelUrl = String(labelResult?.label_url || labelResult?.response?.label_url || labelResult?.data?.label_url || "");
+      await updateSheet({ orderId: body.orderId, shipmentId, awb, courier: assignedCourier, labelUrl, shipmentStatus: "AWB assigned", orderStatus: "Shipment booked", trackingUrl: `https://www.shiprocket.in/shipment-tracking/${awb}` });
+      return NextResponse.json({ ok: true, awbAssigned: true, shipmentId, awb, courier: assignedCourier, quotedRate, labelUrl, pickupScheduled: false });
+    }
     if (action === "book") {
       const sheetUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
       const sheetSecret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET;

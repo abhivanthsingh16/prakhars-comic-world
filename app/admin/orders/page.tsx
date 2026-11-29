@@ -70,7 +70,7 @@ export default function AdminOrdersPage() {
       setDiagnostic(action === "retry_awb" || (action === "book" && data.awbDiagnostic) ? { ...data, action } : null);
       setMessage(action === "book" ? (data.warning || "Shipment booked. Pickup has NOT been scheduled.") : action === "retry_awb" ? (data.awbAssigned ? `AWB assigned successfully: ${data.awb} (${data.courier}).` : data.warning || "AWB assignment did not succeed.") : action === "pickup" ? "Pickup request sent to Shiprocket." : "Cancellation request sent. Check Shiprocket for final confirmation.");
       await loadOrders();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Shiprocket action failed."); }
+    } catch (error) { const detail = error instanceof Error ? error.message : "Shiprocket action failed."; setMessage(detail); if (action === "retry_awb") setDiagnostic({ action, warning: detail, awbDiagnostic: { error: detail } }); }
     finally { setBusy(""); }
   };
 

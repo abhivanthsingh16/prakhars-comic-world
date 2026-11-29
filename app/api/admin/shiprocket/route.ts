@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
       const pincode = String(body.pincode || "").trim();
       const quantity = Number(body.quantity || 1);
       const paymentMethod = String(body.paymentMethod || "").toLowerCase() === "cod" ? "COD" : "Prepaid";
-      if (!/^\\d{6}$/.test(pincode) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+      if (!/^\d{6}$/.test(pincode) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
         return NextResponse.json({ error: "A valid delivery PIN and quantity are required." }, { status: 400 });
       }
       const params = new URLSearchParams({

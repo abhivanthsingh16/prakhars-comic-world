@@ -52,7 +52,7 @@ export default function AdminOrdersPage() {
       const pincode = field(order, "Delivery PIN") || parts[parts.length - 1] || "";
       // Only split a full legacy address when it clearly includes street, city, state and PIN.
       // Otherwise send the complete address and let the API resolve city/state from the PIN.
-      const hasFullAddress = parts.length >= 4 && /^\\d{6}$/.test(parts[parts.length - 1]);
+      const hasFullAddress = parts.length >= 4 && /^\d{6}$/.test(parts[parts.length - 1]);
       const state = hasFullAddress ? parts[parts.length - 2] : "";
       const city = hasFullAddress ? parts[parts.length - 3] : "";
       const street = hasFullAddress ? parts.slice(0, -3).join(", ") : field(order, "Shipping Address");

@@ -51,6 +51,10 @@ export default function Footer() {
                 Store
               </Link>
 
+              <Link href="/privacy-policy" className="block text-slate-400 hover:text-yellow-400 transition">
+                Privacy Policy
+              </Link>
+
             </div>
 
           </div>

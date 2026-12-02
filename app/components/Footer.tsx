@@ -55,33 +55,36 @@ export default function Footer() {
 
           </div>
 
-          {/* Newsletter */}
+          {/* Contact */}
 
           <div>
-
             <h3 className="mb-6 text-xl font-bold text-white">
-              Join Our Newsletter
+              Contact
             </h3>
 
-            <p className="mb-6 text-slate-400 leading-7">
-              Get notified whenever a new comic,
-              chapter or exciting adventure is released.
-            </p>
+            <div className="space-y-5">
+              <div>
+                <p className="mb-2 text-sm font-semibold text-cyan-300">Email</p>
+                <a
+                  href="mailto:abhivanthsingh16@gmail.com"
+                  className="break-all text-slate-400 transition hover:text-yellow-400"
+                >
+                  abhivanthsingh16@gmail.com
+                </a>
+              </div>
 
-            <div className="flex rounded-full border border-white/10 bg-slate-900 p-2">
-
-              <input
-                type="email"
-                placeholder="Email address"
-                className="flex-1 bg-transparent px-4 text-white outline-none placeholder:text-slate-500"
-              />
-
-              <button className="rounded-full bg-gradient-to-r from-yellow-400 to-orange-400 px-6 py-3 font-bold text-black transition hover:scale-105">
-                Join
-              </button>
-
+              <div>
+                <p className="mb-2 text-sm font-semibold text-cyan-300">Instagram</p>
+                <a
+                  href="https://www.instagram.com/lin.and.leo?avpt=bWFweXZtOTU1Z2Fy&utm_source=qr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-400 transition hover:text-yellow-400"
+                >
+                  @lin.and.leo
+                </a>
+              </div>
             </div>
-
           </div>
 
         </div>

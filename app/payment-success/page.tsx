@@ -1,10 +1,13 @@
 import Link from "next/link";
+import MetaPurchase from "../components/MetaPurchase";
 
 export default async function PaymentSuccess({ searchParams }: { searchParams: Promise<{ method?: string; order?: string }> }) {
   const params = await searchParams;
   const cod = params.method === "COD";
+  const purchaseValue = Number(params.value || 0);
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-white">
+      <MetaPurchase orderId={params.order || ""} value={purchaseValue} />
       <div className="max-w-xl text-center">
         <div className="text-6xl">{cod ? "📦" : "🎉"}</div>
         <h1 className="mt-5 text-4xl font-black text-yellow-400">{cod ? "Order placed!" : "Payment successful!"}</h1>

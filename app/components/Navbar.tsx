@@ -7,10 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const links = [
   { name: "Home", href: "/" },
-  { name: "Comics", href: "/comics" },
-  { name: "Author", href: "/author" },
   { name: "Store", href: "/store" },
-  { name: "Contact", href: "/contact" },
 ];
 
 export default function Navbar() {

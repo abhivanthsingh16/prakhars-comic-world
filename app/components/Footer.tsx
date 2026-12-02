@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Mail, MapPin } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 export default function Footer() {
@@ -13,7 +12,7 @@ export default function Footer() {
 
       <div className="mx-auto max-w-7xl px-6 py-20">
 
-        <div className="grid gap-12 lg:grid-cols-[1.5fr_0.8fr_1fr_1.4fr]">
+        <div className="grid gap-12 lg:grid-cols-[1.5fr_0.8fr_1.4fr]">
 
           {/* Brand */}
 
@@ -48,61 +47,9 @@ export default function Footer() {
                 Home
               </Link>
 
-              <Link href="/comics" className="block text-slate-400 hover:text-yellow-400 transition">
-                Comics
-              </Link>
-
-              <Link href="/author" className="block text-slate-400 hover:text-yellow-400 transition">
-                Author
-              </Link>
-
               <Link href="/store" className="block text-slate-400 hover:text-yellow-400 transition">
                 Store
               </Link>
-
-              <Link href="/contact" className="block text-slate-400 hover:text-yellow-400 transition">
-                Contact
-              </Link>
-
-            </div>
-
-          </div>
-
-          {/* Contact */}
-
-          <div>
-
-            <h3 className="mb-6 text-xl font-bold text-white">
-              Contact
-            </h3>
-
-            <div className="space-y-5">
-
-              <div className="flex items-center gap-3 text-slate-400">
-
-                <Mail className="h-5 w-5 text-cyan-400" />
-
-                <span>contact@prakharscomicworld.world</span>
-
-              </div>
-
-              <div className="flex items-center gap-3 text-slate-400">
-
-                <span className="text-pink-500 text-xl">
-                  📷
-                </span>
-
-                <span>@lin.and.leo</span>
-
-              </div>
-
-              <div className="flex items-center gap-3 text-slate-400">
-
-                <MapPin className="h-5 w-5 text-yellow-400" />
-
-                <span>India</span>
-
-              </div>
 
             </div>
 

@@ -7,6 +7,7 @@ import { useState } from "react";
 const gallery = [
   { src: "/images/Cover.webp", alt: "The Alien Friend Lin comic book cover", label: "Book cover" },
   { src: "/sample/Page1.webp", alt: "A preview page from The Alien Friend Lin", label: "Inside the comic" },
+  { src: "/images/mars-landing.webp", alt: "Lin and Leo arrive on Mars and open the spaceship door to explore the planet", label: "Landing on Mars" },
   { src: "/sample/Page2.webp", alt: "Another preview page from The Alien Friend Lin", label: "A first look" },
   { src: "/images/Chapter2.webp", alt: "Artwork from Lin and Leo: Journey to Mars", label: "Journey to Mars" },
 ];

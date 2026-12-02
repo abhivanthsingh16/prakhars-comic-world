@@ -26,7 +26,7 @@ export default function ComicPreview() {
   };
 
   return (
-    <section className="py-28">
+    <section id="sample" className="scroll-mt-24 py-28">
       <Container>
 
         <div className="text-center">

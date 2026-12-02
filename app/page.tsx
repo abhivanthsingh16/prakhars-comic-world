@@ -1,7 +1,6 @@
 import Hero from "./components/Hero";
 import AnimatedStars from "./components/AnimatedStars";
-import ExploreUniverse from "./components/ExploreUniverse";
-import BuyComic from "./components/BuyComic";
+import ComicPreview from "./components/ComicPreview";
 
 export default function Home() {
   return (
@@ -10,10 +9,8 @@ export default function Home() {
       <AnimatedStars />
 
       <Hero />
-      <BuyComic></BuyComic>
+      <ComicPreview />
 
-
-<ExploreUniverse></ExploreUniverse>
     </main>
   );
 }

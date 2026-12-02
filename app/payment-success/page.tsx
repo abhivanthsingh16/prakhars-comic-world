@@ -1,7 +1,7 @@
 import Link from "next/link";
 import MetaPurchase from "../components/MetaPurchase";
 
-export default async function PaymentSuccess({ searchParams }: { searchParams: Promise<{ method?: string; order?: string }> }) {
+export default async function PaymentSuccess({ searchParams }: { searchParams: Promise<{ method?: string; order?: string; value?: string }> }) {
   const params = await searchParams;
   const cod = params.method === "COD";
   const purchaseValue = Number(params.value || 0);

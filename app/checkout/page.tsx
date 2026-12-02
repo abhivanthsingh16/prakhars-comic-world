@@ -47,6 +47,8 @@ export default function CheckoutPage() {
   useEffect(() => {
     const requestedQuantity = Number(new URLSearchParams(window.location.search).get("quantity") || "1");
     if (Number.isInteger(requestedQuantity)) setQuantity(Math.min(10, Math.max(1, requestedQuantity)));
+    const safeQuantity = Number.isInteger(requestedQuantity) ? Math.min(10, Math.max(1, requestedQuantity)) : 1;
+    window.fbq?.("track", "InitiateCheckout", { content_name: "The Alien Friend Lin", content_type: "product", content_ids: ["the-alien-friend-lin"], num_items: safeQuantity, value: 299 * safeQuantity, currency: "INR" });
     if (window.Razorpay) { setScriptReady(true); return; }
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";

@@ -241,7 +241,7 @@ export default function CheckoutPage() {
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Could not place COD order.");
-        window.location.href = `/payment-success?method=COD&order=${encodeURIComponent(result.orderId)}`;
+        window.location.href = `/payment-success?method=COD&order=${encodeURIComponent(result.orderId)}&value=${encodeURIComponent((subtotal + (quote.cheapest?.rate || 0)).toFixed(2))}`;
         return;
       }
       if (!scriptReady || !window.Razorpay) throw new Error("Online payment is still loading. Please try again or select Cash on Delivery.");
@@ -268,7 +268,7 @@ export default function CheckoutPage() {
             });
             const result = await verification.json();
             if (!verification.ok || !result.verified) throw new Error(result.error || "Payment could not be verified.");
-            window.location.href = `/payment-success?method=Razorpay&order=${encodeURIComponent(order.orderId)}`;
+            window.location.href = `/payment-success?method=Razorpay&order=${encodeURIComponent(order.orderId)}&value=${encodeURIComponent((subtotal + (quote.cheapest?.rate || 0)).toFixed(2))}`;
           } catch (error) {
             setMessage(error instanceof Error ? error.message : "Payment verification failed. Please contact us before paying again.");
             setLoading(false);

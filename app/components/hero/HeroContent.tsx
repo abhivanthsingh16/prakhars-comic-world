@@ -1,8 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 import { BookOpen, Rocket, Sparkles } from "lucide-react";
-import Button from "../ui/Button";
 import { book } from "@/app/constants/book";
 
 export default function HeroContent() {
@@ -58,13 +58,9 @@ export default function HeroContent() {
 
       <div className="mt-10 flex flex-wrap gap-5">
 
-        <Button>
-          Start the Adventure
-        </Button>
+        <Link href="/store" className="inline-flex items-center justify-center rounded-full bg-yellow-400 px-8 py-4 font-bold text-black transition hover:scale-105 hover:bg-yellow-300">Start the Adventure</Link>
 
-        <Button variant="secondary">
-          Read Sample
-        </Button>
+        <Link href="/#sample" className="inline-flex items-center justify-center rounded-full border border-white px-8 py-4 font-bold text-white transition hover:scale-105 hover:bg-white hover:text-black">Read Sample</Link>
 
       </div>
 

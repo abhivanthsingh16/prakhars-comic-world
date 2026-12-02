@@ -8,7 +8,6 @@ const gallery = [
   { src: "/images/Cover.webp", alt: "The Alien Friend Lin comic book cover", label: "Book cover" },
   { src: "/sample/Page1.webp", alt: "A preview page from The Alien Friend Lin", label: "Inside the comic" },
   { src: "/images/mars-landing.webp", alt: "Lin and Leo arrive on Mars and open the spaceship door to explore the planet", label: "Landing on Mars" },
-  { src: "/sample/Page2.webp", alt: "Another preview page from The Alien Friend Lin", label: "A first look" },
   { src: "/images/Chapter2.webp", alt: "Artwork from Lin and Leo: Journey to Mars", label: "Journey to Mars" },
 ];
 
@@ -27,7 +26,7 @@ export default function StorePage() {
               </div>
               <span className="absolute bottom-5 left-5 rounded-full border border-white/15 bg-black/65 px-4 py-2 text-xs font-semibold text-white backdrop-blur">{gallery[activeImage].label}</span>
             </div>
-            <div className="mt-4 grid grid-cols-4 gap-3">
+            <div className="mt-4 grid grid-cols-3 gap-3">
               {gallery.map((item, index) => (
                 <button key={item.src} type="button" onClick={() => setActiveImage(index)} aria-label={`Show ${item.label}`} aria-pressed={activeImage === index} className={`relative aspect-[4/5] overflow-hidden rounded-xl border-2 bg-slate-900 p-1 transition ${activeImage === index ? "border-yellow-400" : "border-white/10 hover:border-white/40"}`}>
                   <Image src={item.src} alt="" fill sizes="25vw" className="object-contain p-1" />

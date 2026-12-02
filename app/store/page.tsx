@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+declare global { interface Window { fbq?: (...args: any[]) => void } }
 
 const gallery = [
   { src: "/images/Cover.webp", alt: "The Alien Friend Lin comic book cover", label: "Book cover" },
@@ -14,6 +16,10 @@ const gallery = [
 export default function StorePage() {
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+
+  useEffect(() => {
+    window.fbq?.("track", "ViewContent", { content_name: "The Alien Friend Lin", content_type: "product", content_ids: ["the-alien-friend-lin"], value: 299, currency: "INR" });
+  }, []);
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-950 via-blue-950 to-black pt-28 text-white">

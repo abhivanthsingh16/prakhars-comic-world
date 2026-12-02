@@ -1,26 +1,52 @@
 "use client";
 
-import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 
 declare global {
   interface Window {
     fbq?: (...args: any[]) => void;
+    _fbq?: (...args: any[]) => void;
   }
 }
 
-function MetaPixelPageView() {
+const PIXEL_ID = "2401187293960175";
+
+function MetaPixelTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const previousUrl = useRef("");
+  const lastPageView = useRef("");
 
   useEffect(() => {
-    const currentUrl = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : "");
-    if (previousUrl.current && previousUrl.current !== currentUrl) {
-      window.fbq?.("track", "PageView");
+    if (typeof window === "undefined") return;
+
+    if (!window.fbq) {
+      const fbq = function (...args: any[]) {
+        const fn = fbq as any;
+        if (fn.callMethod) fn.callMethod.apply(fn, args);
+        else fn.queue.push(args);
+      } as any;
+      fbq.queue = [];
+      fbq.loaded = true;
+      fbq.version = "2.0";
+      window.fbq = fbq;
+      window._fbq = fbq;
+
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://connect.facebook.net/en_US/fbevents.js";
+      script.onload = () => {
+        // The queued init and PageView calls are flushed by the Meta script.
+      };
+      document.head.appendChild(script);
+      fbq("init", PIXEL_ID);
     }
-    previousUrl.current = currentUrl;
+
+    const currentUrl = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : "");
+    if (lastPageView.current !== currentUrl) {
+      window.fbq?.("track", "PageView");
+      lastPageView.current = currentUrl;
+    }
   }, [pathname, searchParams]);
 
   return null;
@@ -28,36 +54,8 @@ function MetaPixelPageView() {
 
 export default function MetaPixel() {
   return (
-    <>
-      <Script
-        id="meta-pixel"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
-            s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
-            (window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '2401187293960175');
-            fbq('track', 'PageView');
-          `,
-        }}
-      />
-      <noscript>
-        <img
-          height="1"
-          width="1"
-          style={{ display: "none" }}
-          src="https://www.facebook.com/tr?id=2401187293960175&ev=PageView&noscript=1"
-          alt=""
-        />
-      </noscript>
-      <Suspense fallback={null}>
-        <MetaPixelPageView />
-      </Suspense>
-    </>
+    <Suspense fallback={null}>
+      <MetaPixelTracker />
+    </Suspense>
   );
 }

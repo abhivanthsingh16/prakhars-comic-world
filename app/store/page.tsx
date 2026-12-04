@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { trackMetaEvent } from "../../lib/meta-pixel";
 
-declare global { interface Window { fbq?: (...args: any[]) => void } }
 
 const gallery = [
   { src: "/images/Cover.webp", alt: "The Alien Friend Lin comic book cover", label: "Book cover" },
@@ -18,7 +18,7 @@ export default function StorePage() {
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
-    window.fbq?.("track", "ViewContent", { content_name: "The Alien Friend Lin", content_type: "product", content_ids: ["the-alien-friend-lin"], value: 299, currency: "INR" });
+    trackMetaEvent("ViewContent", { content_name: "The Alien Friend Lin", content_type: "product", content_ids: ["the-alien-friend-lin"], value: 299, currency: "INR" });
   }, []);
 
   return (

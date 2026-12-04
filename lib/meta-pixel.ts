@@ -34,7 +34,7 @@ export function ensureMetaPixel() {
   }
 
   if (!window.__metaPixelInitialized) {
-    window.fbq("init", PIXEL_ID);
+    window.fbq?.("init", PIXEL_ID);
     window.__metaPixelInitialized = true;
   }
 

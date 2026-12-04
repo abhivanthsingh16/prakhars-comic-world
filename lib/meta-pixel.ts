@@ -3,10 +3,17 @@
 const PIXEL_ID = "2401187293960175";
 const PIXEL_SCRIPT = "https://connect.facebook.net/en_US/fbevents.js";
 
+type MetaPixelFunction = ((...args: any[]) => void) & {
+  callMethod?: (...args: any[]) => void;
+  queue: any[];
+  loaded?: boolean;
+  version?: string;
+};
+
 declare global {
   interface Window {
-    fbq?: ((...args: any[]) => void) & { callMethod?: (...args: any[]) => void; queue?: any[]; loaded?: boolean; version?: string };
-    _fbq?: Window["fbq"];
+    fbq?: MetaPixelFunction;
+    _fbq?: MetaPixelFunction;
     __metaPixelInitialized?: boolean;
   }
 }
@@ -20,11 +27,10 @@ export function ensureMetaPixel() {
   if (typeof window === "undefined") return;
 
   if (!window.fbq) {
-    const fbq = function (...args: any[]) {
-      const fn = fbq as typeof fbq & { callMethod?: (...args: any[]) => void; queue: any[] };
-      if (fn.callMethod) fn.callMethod.apply(fn, args);
-      else fn.queue.push(args);
-    } as typeof window.fbq & { queue: any[]; loaded: boolean; version: string };
+    const fbq: MetaPixelFunction = function (...args: any[]) {
+      if (fbq.callMethod) fbq.callMethod.apply(fbq, args);
+      else fbq.queue.push(args);
+    };
 
     fbq.queue = [];
     fbq.loaded = true;
